@@ -174,9 +174,16 @@ class ClaudeCodeProvider(LLMProvider):
         binary: str = "",
         timeout_s: float = 180.0,
         max_concurrency: int = 3,
+        rate_per_minute: float | None = None,
+        max_waiting: int | None = None,
         attempts: int = 2,
     ) -> None:
-        super().__init__(model=check_model(model), max_concurrency=max_concurrency)
+        super().__init__(
+            model=check_model(model),
+            max_concurrency=max_concurrency,
+            rate_per_minute=rate_per_minute,
+            max_waiting=max_waiting,
+        )
         self.binary = binary
         self.timeout_s = timeout_s
         self.attempts = attempts

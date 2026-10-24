@@ -8,6 +8,8 @@ from inbox_triage.llm.base import (
     LLMError,
     LLMProvider,
     LLMResponse,
+    Overloaded,
+    RateLimiter,
     Usage,
     current_meter,
     metered,
@@ -19,6 +21,8 @@ __all__ = [
     "LLMError",
     "LLMProvider",
     "LLMResponse",
+    "Overloaded",
+    "RateLimiter",
     "Usage",
     "current_meter",
     "get_provider",
@@ -37,13 +41,20 @@ def get_provider(
         from inbox_triage.llm.claude_code import ClaudeCodeProvider
 
         return ClaudeCodeProvider(
-            model=model, binary=settings.claude_bin, timeout_s=settings.llm_timeout_s
+            model=model,
+            binary=settings.claude_bin,
+            timeout_s=settings.llm_timeout_s,
+            max_concurrency=settings.llm_max_concurrency,
+            rate_per_minute=settings.llm_rate_per_minute,
+            max_waiting=settings.llm_max_waiting,
         )
     if name == "anthropic":
         from inbox_triage.llm.anthropic_api import AnthropicAPIProvider
 
         return AnthropicAPIProvider(
-            api_key=settings.anthropic_api_key.get_secret_value(), model=model
+            api_key=settings.anthropic_api_key.get_secret_value(),
+            model=model,
+            max_concurrency=settings.llm_max_concurrency,
         )
     if name == "heuristic":
         from inbox_triage.llm.heuristic import HeuristicProvider

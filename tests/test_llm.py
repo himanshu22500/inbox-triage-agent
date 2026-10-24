@@ -160,3 +160,61 @@ async def test_anthropic_adapter_uses_output_config_format():
     assert out.label == "a"
     assert seen["model"] == "claude-opus-5-5"
     assert seen["output_config"]["format"]["type"] == "json_schema"
+
+
+async def test_backpressure_rejects_when_too_many_wait():
+    import asyncio
+
+    from inbox_triage.llm.base import Overloaded
+
+    release = asyncio.Event()
+
+    async def slow(call):
+        return {"label": "x", "score": 1}
+
+    class Slow(ScriptedProvider):
+        async def _complete(self, **kw):
+            await release.wait()
+            return await super()._complete(**kw)
+
+    provider = Slow({"t": {"label": "x", "score": 1.0}})
+    provider._gate = asyncio.Semaphore(1)
+    provider._max_waiting = 1
+    first = asyncio.create_task(
+        provider.complete(task="t", system="", prompt="", schema={})
+    )
+    await asyncio.sleep(0)
+    second = asyncio.create_task(
+        provider.complete(task="t", system="", prompt="", schema={})
+    )
+    await asyncio.sleep(0)
+    with pytest.raises(Overloaded):
+        await provider.complete(task="t", system="", prompt="", schema={})
+    release.set()
+    await asyncio.gather(first, second)
+
+
+async def test_timeout_becomes_llm_error():
+    import asyncio
+
+    class Hang(ScriptedProvider):
+        async def _complete(self, **kw):
+            await asyncio.sleep(10)
+
+    provider = Hang({})
+    provider.timeout_s = 0.05
+    with pytest.raises(LLMError, match="timed out"):
+        await provider.complete(task="t", system="", prompt="")
+
+
+async def test_rate_limiter_spaces_calls():
+    from inbox_triage.llm.base import RateLimiter
+
+    now = [0.0]
+    limiter = RateLimiter(60, clock=lambda: now[0])  # 1/s, burst 6
+    for _ in range(6):
+        await limiter.acquire()  # the burst is free
+    assert limiter.tokens < 1
+    now[0] += 1.0  # one second refills one token
+    await limiter.acquire()
+    assert limiter.tokens < 1

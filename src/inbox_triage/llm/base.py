@@ -31,6 +31,38 @@ class LLMError(RuntimeError):
     """The provider failed, timed out, or returned no usable output."""
 
 
+class Overloaded(LLMError):
+    """Backpressure: too many calls are already waiting; retry later."""
+
+
+class RateLimiter:
+    """Async token bucket: at most ``rate_per_minute`` calls, bursts up to a
+    tenth of that (at least 1). Waiters are served in arrival order."""
+
+    def __init__(self, rate_per_minute: float, *, clock=time.monotonic) -> None:
+        if rate_per_minute <= 0:
+            raise ValueError("rate_per_minute must be positive")
+        self.rate = rate_per_minute / 60.0  # tokens per second
+        self.capacity = max(1.0, rate_per_minute / 10.0)
+        self.tokens = self.capacity
+        self.clock = clock
+        self.updated = clock()
+        self._lock = asyncio.Lock()
+
+    def _refill(self) -> None:
+        now = self.clock()
+        self.tokens = min(self.capacity, self.tokens + (now - self.updated) * self.rate)
+        self.updated = now
+
+    async def acquire(self) -> None:
+        async with self._lock:
+            self._refill()
+            if self.tokens < 1.0:
+                await asyncio.sleep((1.0 - self.tokens) / self.rate)
+                self._refill()
+            self.tokens -= 1.0
+
+
 @dataclass
 class Usage:
     input_tokens: int = 0  # uncached + cache-creation + cache-read input tokens
@@ -108,10 +140,22 @@ class LLMProvider(ABC):
 
     name: str = "base"
 
-    def __init__(self, *, model: str = "", max_concurrency: int = 3) -> None:
+    def __init__(
+        self,
+        *,
+        model: str = "",
+        max_concurrency: int = 3,
+        rate_per_minute: float | None = None,
+        max_waiting: int | None = None,
+        timeout_s: float | None = None,
+    ) -> None:
         self.model = model
         # Bounded fan-out: the machine is shared and the plan has limits.
         self._gate = asyncio.Semaphore(max_concurrency)
+        self._limiter = RateLimiter(rate_per_minute) if rate_per_minute else None
+        self._max_waiting = max_waiting
+        self._waiting = 0
+        self.timeout_s = timeout_s
 
     @abstractmethod
     async def _complete(
@@ -133,15 +177,36 @@ class LLMProvider(ABC):
         schema: dict | None = None,
         model: str | None = None,
     ) -> LLMResponse:
-        async with self._gate:
+        """One call, behind backpressure, a concurrency gate, a rate limit and a
+        timeout. Raises ``Overloaded`` at once when too many calls are waiting."""
+        if self._max_waiting is not None and self._waiting >= self._max_waiting:
+            raise Overloaded(f"{self._waiting} LLM calls already waiting")
+        self._waiting += 1
+        try:
+            await self._gate.acquire()
+        finally:
+            self._waiting -= 1
+        try:
+            if self._limiter is not None:
+                await self._limiter.acquire()
             start = time.perf_counter()
-            response = await self._complete(
+            call = self._complete(
                 task=task,
                 system=system,
                 prompt=prompt,
                 schema=schema,
                 model=model or self.model,
             )
+            try:
+                response = await (
+                    asyncio.wait_for(call, self.timeout_s) if self.timeout_s else call
+                )
+            except TimeoutError as exc:
+                raise LLMError(
+                    f"{task}: timed out after {self.timeout_s:.0f}s"
+                ) from exc
+        finally:
+            self._gate.release()
         if not response.latency_ms:
             response.latency_ms = (time.perf_counter() - start) * 1000
         meter = current_meter()
