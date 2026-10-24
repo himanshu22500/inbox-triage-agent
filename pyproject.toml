@@ -40,8 +40,10 @@ packages = ["src/inbox_triage"]
 
 [dependency-groups]
 dev = [
+    "mypy>=2.4.1",
     "pytest>=8.0",
     "pytest-asyncio>=0.23",
+    "pytest-cov>=7.1.0",
     "ruff>=0.6",
 ]
 
@@ -58,3 +60,21 @@ line-length = 88
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 ignore = ["B008", "E501"]  # the formatter owns line length; long strings may stay
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "src"
+packages = ["inbox_triage"]
+plugins = ["pydantic.mypy"]
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_redundant_casts = true
+no_implicit_optional = true
+
+[tool.coverage.run]
+source = ["inbox_triage"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
