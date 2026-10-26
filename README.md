@@ -7,9 +7,9 @@ resolutions that apply, **drafts a reply that cites its sources**, and has a
 a human approves, edits or rejects it. Every stage is scored against a labelled
 evaluation set, and every number in this README comes from a script in this repo.
 
-> **Status: building the MVP.** Nothing below has been measured yet. Every
-> figure marked **target** is a goal, not a result. Measured numbers will replace
-> them, each with the command, dataset and hardware that produced it.
+> **Status:** the evaluation suite has not run yet. Every figure marked
+> **target** is a goal, not a result. Measured numbers replace them, each with
+> the command, dataset and hardware that produced it.
 
 ## Why email triage is hard
 

@@ -8,11 +8,12 @@ Every contributor follows this, human or AI. Claude Code reads it automatically.
 pick a roadmap item ─▶ code + offline tests ─▶ uv run pytest green
    ─▶ commit to main (small, often) ─▶ CI runs the offline suite
    ─▶ live eval on the maintainer's machine when behaviour changes
-   ─▶ README numbers updated from the eval report, never by hand
+   ─▶ README results table regenerated from benchmarks/results/*.json
 ```
 
-This is a solo portfolio repository: work lands on `main` in small commits.
-There are two execution environments:
+Work lands on `main` in small, reviewed commits; CI gates every push (lint,
+types, the offline suite with coverage, the container build). There are two
+execution environments:
 
 | | CI / a cloud agent | The maintainer's machine |
 |---|---|---|
@@ -44,7 +45,8 @@ There are two execution environments:
   is the signed-in Claude Code CLI.
 - **Models.** Default `claude-opus-5-5`. Fable / Mythos models are refused in code
   (`check_model`).
-- **Modest evals.** At most ~150 emails per run: evals use the maintainer's plan.
+- **Evals are parameterised** (dataset, size, seed, concurrency, model). Every
+  run writes JSON with hardware and version metadata to `benchmarks/results/`.
 - **Schema changes only add** tables and columns, so old and new code can share
   a database file.
 
@@ -52,6 +54,10 @@ There are two execution environments:
 
 - `src/inbox_triage/models.py` — typed contracts and label vocabularies.
 - `src/inbox_triage/routing.py` — the routing policy (rule table).
+- `src/inbox_triage/config.py` — validated settings from the environment.
+- `src/inbox_triage/store.py` — SQLite: emails, triage results, reviews, audit log.
+- `src/inbox_triage/queue.py` — durable job queue (leases, retries, dead letters).
+- `src/inbox_triage/logs.py` — JSON logs with PII redaction.
 - `src/inbox_triage/llm/` — provider interface, `claude -p`, optional Anthropic
   SDK, heuristic baseline, scripted fake for tests.
 - `src/inbox_triage/ingest/` — .eml / mbox / IMAP, threads, quote + signature cleanup.
@@ -61,5 +67,7 @@ There are two execution environments:
 - `src/inbox_triage/observability.py` — OpenTelemetry spans and per-email meters.
 - `src/inbox_triage/service/` — FastAPI app and the review UI.
 - `src/inbox_triage/eval/` — dataset, metrics, LLM-as-judge, reports.
-- `data/` — synthetic knowledge base and labelled emails (see `data/README.md`).
+- `data/` — evaluation data only: a synthetic knowledge base and labelled emails
+  for a fictional company, plus a public labelled sample (see `data/README.md`).
+- `benchmarks/` — throughput/latency benchmarks and their JSON results.
 - `tests/` — all offline. `docs/decisions.md` — decision log.
