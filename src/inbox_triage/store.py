@@ -58,6 +58,18 @@ CREATE TABLE IF NOT EXISTS reviews (
     created_at  TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS reviews_category ON reviews(category, action);
+
+-- Append-only record of every agent decision and every human review.
+-- `detail` holds labels, ids, scores and verdicts: never email text.
+CREATE TABLE IF NOT EXISTS audit_log (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts          TEXT NOT NULL,
+    email_id    TEXT NOT NULL,
+    actor       TEXT NOT NULL,          -- agent name, "pipeline", "worker", "human:<id>"
+    action      TEXT NOT NULL,
+    detail      TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS audit_email ON audit_log(email_id, id);
 """
 
 REVIEW_ACTIONS = ("approve", "edit", "reject")
@@ -75,6 +87,15 @@ class Review(BaseModel):
     final_body: str
     reason: str
     created_at: str
+
+
+class AuditEntry(BaseModel):
+    id: int
+    ts: str
+    email_id: str
+    actor: str
+    action: str
+    detail: dict
 
 
 class EmailSummary(BaseModel):
@@ -99,12 +120,16 @@ class Store:
         if self.path != ":memory:":
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         with self._conn() as conn:
+            if self.path != ":memory:":
+                # WAL: the API and the queue workers read while one writes.
+                conn.execute("PRAGMA journal_mode=WAL")
             conn.executescript(SCHEMA)
 
     @contextmanager
     def _conn(self) -> Iterator[sqlite3.Connection]:
-        conn = sqlite3.connect(self.path, timeout=10)
+        conn = sqlite3.connect(self.path, timeout=30)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout = 30000")
         try:
             yield conn
             conn.commit()
@@ -221,7 +246,13 @@ class Store:
     # -- reviews / feedback ------------------------------------------------- #
 
     def record_review(
-        self, email_id: str, action: str, *, final_body: str = "", reason: str = ""
+        self,
+        email_id: str,
+        action: str,
+        *,
+        final_body: str = "",
+        reason: str = "",
+        actor: str = "human",
     ) -> Review:
         """Approve, edit or reject a draft. Edits and rejections become feedback."""
         if action not in REVIEW_ACTIONS:
@@ -259,6 +290,17 @@ class Store:
                 "UPDATE triage SET status = ?, updated_at = ? WHERE email_id = ?",
                 (_STATUS_AFTER[action], now, email_id),
             )
+            self._audit(
+                conn,
+                email_id,
+                actor,
+                _STATUS_AFTER[action],
+                {
+                    "review_id": review_id,
+                    "edited": action == "edit" and final_body != draft_body,
+                    "has_reason": bool(reason),
+                },
+            )
         return Review(
             id=review_id,
             email_id=email_id,
@@ -295,6 +337,40 @@ class Store:
         with self._conn() as conn:
             rows = conn.execute(sql, params).fetchall()
         return [Review(**dict(r)) for r in rows]
+
+    # -- audit log ------------------------------------------------------------ #
+
+    @staticmethod
+    def _audit(
+        conn: sqlite3.Connection, email_id: str, actor: str, action: str, detail: dict
+    ) -> None:
+        conn.execute(
+            "INSERT INTO audit_log (ts, email_id, actor, action, detail) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (_now(), email_id, actor, action, json.dumps(detail, default=str)),
+        )
+
+    def audit(
+        self, email_id: str, actor: str, action: str, detail: dict | None = None
+    ) -> None:
+        """Append one decision to the audit log (ids and labels only, no text)."""
+        with self._conn() as conn:
+            self._audit(conn, email_id, actor, action, detail or {})
+
+    def audit_log(
+        self, email_id: str | None = None, limit: int = 500
+    ) -> list[AuditEntry]:
+        sql, params = "SELECT * FROM audit_log", []
+        if email_id:
+            sql, params = sql + " WHERE email_id = ?", [email_id]
+        with self._conn() as conn:
+            rows = conn.execute(
+                sql + " ORDER BY id LIMIT ?", [*params, limit]
+            ).fetchall()
+        return [
+            AuditEntry(**{**dict(r), "detail": json.loads(r["detail"] or "{}")})
+            for r in rows
+        ]
 
     def stats(self) -> dict[str, int]:
         with self._conn() as conn:

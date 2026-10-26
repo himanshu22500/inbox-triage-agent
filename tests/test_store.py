@@ -85,3 +85,18 @@ def test_review_validation(store):
         store.record_review("e1", "delete")
     with pytest.raises(KeyError):
         store.record_review("missing", "approve")
+
+
+def test_reviews_and_decisions_are_audited(store):
+    store.add_emails([_email(1)])
+    store.save_triage(_result("e1"))
+    store.audit("e1", "classifier", "classified", {"category": "refund"})
+    store.record_review("e1", "edit", final_body="New text", actor="human:abc123")
+    log = store.audit_log("e1")
+    assert [(e.actor, e.action) for e in log] == [
+        ("classifier", "classified"),
+        ("human:abc123", "edited"),
+    ]
+    assert log[1].detail["edited"] is True
+    # The audit trail never stores the reply text itself.
+    assert "New text" not in str(log[1].detail)
