@@ -1,0 +1,7 @@
+{
+  "company_name": "Hearthly",
+  "support_signoff": "The Hearthly Support Team",
+  "support_email": "support@hearthly.example",
+  "fictional": true,
+  "description": "Synthetic knowledge base for a fictional smart-thermostat company, used by the evaluation suite."
+}
