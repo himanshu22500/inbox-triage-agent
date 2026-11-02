@@ -1,0 +1,20 @@
+From: Sam Lee <sam.lee@example.net>
+To: orders@hearthly.example
+Subject: Re: Your order HX-4821 has shipped
+Date: Sat, 10 Jan 2026 18:45:00 +0100
+Message-ID: <html-only-4821@example.net>
+In-Reply-To: <ship-4821@hearthly.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+<html><head><style>p { color: #333; }</style><title>Ignore this title</title></head>
+<body>
+<p>Hello Hearthly team,</p>
+<p>My order <b>HX-4821</b> arrived with a cracked screen &amp; a bent bracket.<br>
+Can I get a replacement?</p>
+<script>trackOpen();</script>
+<p>Thanks,<br>Sam</p>
+<div class="gmail_quote"><div class="gmail_attr">On Fri, Jan 9, 2026 at 8:00 AM Hearthly Orders &lt;orders@hearthly.example&gt; wrote:<br></div>
+<blockquote class="gmail_quote"><p>Your order HX-4821 has shipped.</p></blockquote></div>
+</body></html>
