@@ -76,7 +76,12 @@ def inline_refs(schema: dict) -> dict:
 
 
 def build_args(
-    binary: str, *, model: str, system: str, schema: dict | None
+    binary: str,
+    *,
+    model: str,
+    system: str,
+    schema: dict | None,
+    effort: str | None = None,
 ) -> list[str]:
     args = [
         binary,
@@ -94,6 +99,8 @@ def build_args(
         "--system-prompt",
         system,
     ]
+    if effort:
+        args += ["--effort", effort]
     if schema is not None:
         args += ["--json-schema", json.dumps(inline_refs(schema))]
     return args
@@ -177,6 +184,8 @@ class ClaudeCodeProvider(LLMProvider):
         rate_per_minute: float | None = None,
         max_waiting: int | None = None,
         attempts: int = 2,
+        effort: str | None = None,
+        effort_by_task: dict[str, str] | None = None,
     ) -> None:
         super().__init__(
             model=check_model(model),
@@ -187,6 +196,8 @@ class ClaudeCodeProvider(LLMProvider):
         self.binary = binary
         self.timeout_s = timeout_s
         self.attempts = attempts
+        self.effort = effort
+        self.effort_by_task = dict(effort_by_task or {})
 
     async def _complete(
         self, *, task: str, system: str, prompt: str, schema: dict | None, model: str
@@ -195,7 +206,11 @@ class ClaudeCodeProvider(LLMProvider):
         for attempt in range(self.attempts):
             try:
                 return await self._once(
-                    system=system, prompt=prompt, schema=schema, model=model
+                    system=system,
+                    prompt=prompt,
+                    schema=schema,
+                    model=model,
+                    effort=self.effort_by_task.get(task, self.effort),
                 )
             except PlanLimitError:
                 raise
@@ -205,10 +220,20 @@ class ClaudeCodeProvider(LLMProvider):
         raise last or LLMError("claude failed")
 
     async def _once(
-        self, *, system: str, prompt: str, schema: dict | None, model: str
+        self,
+        *,
+        system: str,
+        prompt: str,
+        schema: dict | None,
+        model: str,
+        effort: str | None = None,
     ) -> LLMResponse:
         args = build_args(
-            claude_binary(self.binary), model=model, system=system, schema=schema
+            claude_binary(self.binary),
+            model=model,
+            system=system,
+            schema=schema,
+            effort=effort,
         )
         with (
             tempfile.TemporaryDirectory(prefix="inbox-triage-claude-") as workdir,

@@ -218,3 +218,20 @@ async def test_rate_limiter_spaces_calls():
     now[0] += 1.0  # one second refills one token
     await limiter.acquire()
     assert limiter.tokens < 1
+
+
+async def test_effort_per_task(fake_claude):
+    provider = ClaudeCodeProvider(effort="medium", effort_by_task={"classify": "low"})
+    await provider.complete(task="classify", system="s", prompt="p", schema={})
+    assert _flag(fake_claude()["argv"], "--effort") == "low"
+    await provider.complete(task="draft", system="s", prompt="p", schema={})
+    assert _flag(fake_claude()["argv"], "--effort") == "medium"
+
+
+def test_effort_overrides_are_validated():
+    from inbox_triage.config import Settings
+
+    s = Settings(effort_overrides="classify=low, critique=high")
+    assert s.effort_by_task == {"classify": "low", "critique": "high"}
+    with pytest.raises(ValueError):
+        _ = Settings(effort_overrides="classify=turbo").effort_by_task

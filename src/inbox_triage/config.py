@@ -7,7 +7,9 @@ instead of surfacing mid-request. Secrets (API keys, the IMAP password) are
 
 from __future__ import annotations
 
+import json
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, SecretStr, field_validator, model_validator
@@ -33,6 +35,10 @@ class Settings(BaseSettings):
     judge_model: str = "claude-opus-5-5"  # the eval's LLM-as-judge
     claude_bin: str = ""  # empty: `claude` on PATH, else ~/.local/bin/claude
     anthropic_api_key: SecretStr = SecretStr("")
+    # Reasoning effort per call (low|medium|high|xhigh|max), with per-task
+    # overrides, e.g. "classify=low,critique=low".
+    effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
+    effort_overrides: str = ""
     # Resilience on every LLM call: a per-call timeout, bounded concurrency, a
     # token-bucket rate limit, and backpressure (callers beyond max_waiting are
     # rejected immediately instead of queueing without bound).
@@ -119,6 +125,17 @@ class Settings(BaseSettings):
         return self
 
     @property
+    def effort_by_task(self) -> dict[str, str]:
+        out: dict[str, str] = {}
+        for part in self.effort_overrides.split(","):
+            if "=" in part:
+                task, level = (x.strip() for x in part.split("=", 1))
+                if level not in ("low", "medium", "high", "xhigh", "max"):
+                    raise ValueError(f"bad effort {level!r} for task {task!r}")
+                out[task] = level
+        return out
+
+    @property
     def api_key_list(self) -> list[str]:
         raw = self.api_keys.get_secret_value()
         return [k.strip() for k in raw.split(",") if k.strip()]
@@ -128,6 +145,26 @@ class Settings(BaseSettings):
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
 
+def with_kb_profile(settings: Settings) -> Settings:
+    """Fill company_name / support_signoff from ``<kb_dir>/kb.json`` when unset.
+
+    The organisation a knowledge base belongs to travels with the knowledge
+    base, so the code and prompts stay organisation-neutral."""
+    if settings.company_name and settings.support_signoff:
+        return settings
+    path = Path(settings.kb_dir) / "kb.json"
+    try:
+        profile = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return settings
+    updates = {
+        key: str(profile[key])
+        for key in ("company_name", "support_signoff")
+        if not getattr(settings, key) and profile.get(key)
+    }
+    return settings.model_copy(update=updates) if updates else settings
+
+
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    return with_kb_profile(Settings())

@@ -47,6 +47,8 @@ def get_provider(
             max_concurrency=settings.llm_max_concurrency,
             rate_per_minute=settings.llm_rate_per_minute,
             max_waiting=settings.llm_max_waiting,
+            effort=settings.effort,
+            effort_by_task=settings.effort_by_task,
         )
     if name == "anthropic":
         from inbox_triage.llm.anthropic_api import AnthropicAPIProvider
