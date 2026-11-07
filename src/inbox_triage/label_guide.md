@@ -13,7 +13,7 @@ category; use `complaint` only when venting or feedback *is* the point.
 
 | Category | Use for |
 |---|---|
-| `billing` | Subscription charges, invoices, duplicate or unexpected charges, payment methods, cancelling or changing a Hearthly Plus plan. |
+| `billing` | Subscription charges, invoices, duplicate or unexpected charges, payment methods, cancelling or changing a subscription plan. |
 | `refund` | Getting money back for a product or returning a product. |
 | `shipping` | Order status, tracking, late/lost/damaged deliveries, changing a delivery address. |
 | `technical_support` | The device or app misbehaves, error codes, setup and installation help, integrations. |
