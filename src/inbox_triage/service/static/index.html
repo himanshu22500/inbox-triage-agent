@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Inbox Triage</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f6fed'/%3E%3Cpath d='M7 11l9 6 9-6M7 10h18v13H7z' fill='none' stroke='white' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">Inbox Triage</span>
+    </div>
+    <dl class="stats" id="stats" aria-label="Pipeline stats"></dl>
+    <div class="topbar-actions">
+      <button type="button" class="btn small danger-outline" id="dead-btn" hidden>Failed jobs <span id="dead-count"></span></button>
+      <button type="button" class="btn ghost icon-btn" id="help-btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button>
+      <button type="button" class="btn primary" id="triage-new">Triage new emails</button>
+    </div>
+  </header>
+
+  <main class="layout" id="layout">
+    <aside class="inbox" aria-label="Inbox">
+      <div class="tabs" role="tablist" aria-label="Filter emails">
+        <button type="button" role="tab" class="tab" data-filter="all" aria-selected="true">All <span class="tab-count"></span></button>
+        <button type="button" role="tab" class="tab" data-filter="new" aria-selected="false">New <span class="tab-count"></span></button>
+        <button type="button" role="tab" class="tab" data-filter="review" aria-selected="false">Needs review <span class="tab-count"></span></button>
+        <button type="button" role="tab" class="tab" data-filter="done" aria-selected="false">Done <span class="tab-count"></span></button>
+      </div>
+      <ul class="email-list" id="email-list" aria-label="Emails"></ul>
+      <p class="shortcut-hint"><kbd>j</kbd> <kbd>k</kbd> move · <kbd>1</kbd>&ndash;<kbd>4</kbd> filter · <kbd>?</kbd> all shortcuts</p>
+    </aside>
+
+    <div class="detail" id="detail">
+      <section class="pane message-pane" id="message-pane" aria-label="Email"></section>
+      <section class="pane review-pane" id="review-pane" aria-label="Draft review"></section>
+    </div>
+  </main>
+
+  <aside class="source-panel" id="source-panel" aria-label="Cited source" hidden>
+    <div class="source-head">
+      <h2 class="source-title" id="source-title">Source</h2>
+      <button type="button" class="btn ghost icon-btn" id="source-close" aria-label="Close source (Esc)" title="Close (Esc)">&times;</button>
+    </div>
+    <div class="source-body" id="source-body"></div>
+  </aside>
+
+  <dialog id="reject-dialog" aria-labelledby="reject-title">
+    <form method="dialog" id="reject-form">
+      <h2 id="reject-title">Reject this draft</h2>
+      <p class="muted">Why? The reason is saved and shown to the drafter as an example of what not to do.</p>
+      <label for="reject-reason" class="sr-only">Reason</label>
+      <textarea id="reject-reason" rows="4" required placeholder="e.g. Promises a refund outside the 30-day window"></textarea>
+      <div class="dialog-actions">
+        <button type="button" class="btn ghost" id="reject-cancel">Cancel</button>
+        <button type="submit" class="btn danger" id="reject-confirm">Reject draft</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <h2 id="help-title">Keyboard shortcuts</h2>
+    <dl class="shortcuts">
+      <dt><kbd>j</kbd> / <kbd>&darr;</kbd></dt><dd>Next email</dd>
+      <dt><kbd>k</kbd> / <kbd>&uarr;</kbd></dt><dd>Previous email</dd>
+      <dt><kbd>1</kbd>&ndash;<kbd>4</kbd></dt><dd>All / New / Needs review / Done</dd>
+      <dt><kbd>v</kbd></dt><dd>Latest message / raw body</dd>
+      <dt><kbd>t</kbd></dt><dd>Triage this email</dd>
+      <dt><kbd>e</kbd></dt><dd>Edit the draft</dd>
+      <dt><kbd>Ctrl</kbd>/<kbd>&#8984;</kbd> + <kbd>Enter</kbd></dt><dd>Save edit (in the editor)</dd>
+      <dt><kbd>a</kbd></dt><dd>Approve</dd>
+      <dt><kbd>r</kbd></dt><dd>Reject</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Close panel / leave the editor</dd>
+    </dl>
+    <form method="dialog" class="dialog-actions">
+      <button type="button" class="btn ghost" id="forget-key" hidden>Forget API key</button>
+      <button type="submit" class="btn">Close</button>
+    </form>
+  </dialog>
+
+  <dialog id="key-dialog" aria-labelledby="key-title">
+    <form method="dialog" id="key-form">
+      <h2 id="key-title">API key required</h2>
+      <p class="muted">This server needs an API key. It is kept in this browser only and sent with every request.</p>
+      <label for="key-input" class="sr-only">API key</label>
+      <input id="key-input" type="password" autocomplete="current-password" required spellcheck="false" placeholder="API key">
+      <p class="field-error" id="key-error" hidden>That key was not accepted.</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn ghost" id="key-cancel">Cancel</button>
+        <button type="submit" class="btn primary">Continue</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dead-dialog" aria-labelledby="dead-title" class="wide">
+    <h2 id="dead-title">Failed triage jobs</h2>
+    <p class="muted">Jobs that ran out of retries. Requeue one to try it again.</p>
+    <div id="dead-list" class="dead-list"></div>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" class="btn">Close</button>
+    </form>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+</body>
+</html>
