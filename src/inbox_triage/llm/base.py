@@ -139,6 +139,9 @@ class LLMProvider(ABC):
     """One model backend. ``complete`` returns JSON when ``schema`` is given."""
 
     name: str = "base"
+    # False for rule-based providers: their calls are not LLM calls and are
+    # not counted on the meter (so a zero-LLM baseline reports zero calls).
+    is_llm: bool = True
 
     def __init__(
         self,
@@ -202,15 +205,19 @@ class LLMProvider(ABC):
                     asyncio.wait_for(call, self.timeout_s) if self.timeout_s else call
                 )
             except TimeoutError as exc:
+                self._record_failure(task, start)
                 raise LLMError(
                     f"{task}: timed out after {self.timeout_s:.0f}s"
                 ) from exc
+            except Exception:
+                self._record_failure(task, start)
+                raise
         finally:
             self._gate.release()
         if not response.latency_ms:
             response.latency_ms = (time.perf_counter() - start) * 1000
         meter = current_meter()
-        if meter is not None:
+        if meter is not None and self.is_llm:
             meter.calls.append(
                 CallRecord(
                     task=task,
@@ -220,6 +227,21 @@ class LLMProvider(ABC):
                 )
             )
         return response
+
+    def _record_failure(self, task: str, start: float) -> None:
+        # A failed call still costs time (and usually tokens); count it so an
+        # error result does not under-report the calls it made.
+        meter = current_meter()
+        if meter is not None and self.is_llm:
+            meter.calls.append(
+                CallRecord(
+                    task=task,
+                    latency_ms=(time.perf_counter() - start) * 1000,
+                    input_tokens=0,
+                    output_tokens=0,
+                    ok=False,
+                )
+            )
 
 
 async def structured(
