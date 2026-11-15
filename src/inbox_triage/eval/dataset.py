@@ -52,7 +52,7 @@ class EvalEmail(BaseModel):
     message_id: str
     in_reply_to: str = ""
     sender: str = Field(alias="from")
-    to: str = "support@hearthly.example"
+    to: str = "support@example.com"
     subject: str
     date: datetime
     body: str
