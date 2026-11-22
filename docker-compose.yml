@@ -1,0 +1,37 @@
+# Local stack: the service (API + queue worker) and Jaeger for traces.
+#   cp .env.example .env   # set INBOX_TRIAGE_API_KEYS and a provider
+#   docker compose up --build
+# UI: http://localhost:8000   Traces: http://localhost:16686
+services:
+  inbox-triage:
+    build: .
+    image: inbox-triage-agent:local
+    env_file: .env
+    environment:
+      INBOX_TRIAGE_HOST: 0.0.0.0
+      INBOX_TRIAGE_KB_DIR: /app/kb
+      INBOX_TRIAGE_DB_PATH: /var/lib/inbox-triage/inbox_triage.db
+      INBOX_TRIAGE_OTEL_EXPORTER: otlp
+      INBOX_TRIAGE_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+    ports:
+      - "8000:8000"
+    volumes:
+      - triage-data:/var/lib/inbox-triage
+      # Mount your knowledge base read-only (policies/*.md, resolved_threads.jsonl).
+      - ./data/kb:/app/kb:ro
+    depends_on:
+      - jaeger
+    stop_grace_period: 45s
+    restart: unless-stopped
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16686:16686"   # UI
+      - "4318:4318"     # OTLP/HTTP
+    restart: unless-stopped
+
+volumes:
+  triage-data:
