@@ -1,8 +1,9 @@
 name: CI
 
-# Runs the OFFLINE test suite only: every test mocks the LLM, IMAP and HTTP,
-# so no secrets are needed and none are exposed to CI. Live evals run on the
-# maintainer's machine (they use the signed-in Claude Code CLI).
+# Quality gates on every push and PR: lint, format, types, the OFFLINE test suite
+# with coverage, and the container image (built, then smoke-tested). Every test
+# mocks the LLM, IMAP and HTTP, so no secrets are needed and none are exposed.
+# Live evals run on the maintainer's machine (they use the Claude Code CLI).
 
 on:
   pull_request:
@@ -18,7 +19,7 @@ concurrency:
 
 jobs:
   test:
-    name: tests
+    name: lint, types, tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -34,5 +35,41 @@ jobs:
       - name: Ruff format check
         run: uv run ruff format --check .
 
-      - name: Offline test suite
-        run: uv run pytest -q
+      - name: Mypy
+        run: uv run mypy
+
+      - name: Offline test suite with coverage
+        run: uv run pytest -q --cov --cov-report=term --cov-report=xml
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: coverage-xml
+          path: coverage.xml
+
+  docker:
+    name: container image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Build image
+        run: docker build --tag inbox-triage-agent:ci .
+
+      - name: Smoke-test the image (non-root, health and readiness)
+        run: |
+          test "$(docker run --rm --entrypoint id inbox-triage-agent:ci -u)" = "10001"
+          docker run -d --name triage -p 8000:8000 \
+            -e INBOX_TRIAGE_PROVIDER=heuristic \
+            -e INBOX_TRIAGE_API_KEYS=ci-key \
+            -v "$PWD/data/kb:/app/kb:ro" \
+            inbox-triage-agent:ci
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8000/healthz && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/readyz
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/emails)" = "401"
+          curl -fsS -H "X-API-Key: ci-key" http://127.0.0.1:8000/api/emails
+          docker stop --time 30 triage
+          docker logs triage | tail -n 20
