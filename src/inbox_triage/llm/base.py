@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import contextvars
+import functools
 import time
 from abc import ABC, abstractmethod
 from collections.abc import Iterator
@@ -244,6 +245,18 @@ class LLMProvider(ABC):
             )
 
 
+@functools.cache
+def json_schema(output_type: type[BaseModel]) -> dict:
+    """The JSON schema for ``output_type``, built once per type.
+
+    Pydantic regenerates a schema on every ``model_json_schema()`` call; doing
+    that on every LLM call was the largest single cost on the non-LLM path
+    (``benchmarks/results/profile-before-*.json``). Callers treat the result as
+    read-only; the providers build new dicts from it.
+    """
+    return output_type.model_json_schema()
+
+
 async def structured(
     provider: LLMProvider,
     output_type: type[T],
@@ -255,7 +268,7 @@ async def structured(
     retries: int = 1,
 ) -> T:
     """Ask for ``output_type`` as JSON and validate it; retry a malformed reply."""
-    schema = output_type.model_json_schema()
+    schema = json_schema(output_type)
     last_error: Exception | None = None
     for attempt in range(retries + 1):
         nudge = (

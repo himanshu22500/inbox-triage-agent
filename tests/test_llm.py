@@ -235,3 +235,16 @@ def test_effort_overrides_are_validated():
     assert s.effort_by_task == {"classify": "low", "critique": "high"}
     with pytest.raises(ValueError):
         _ = Settings(effort_overrides="classify=turbo").effort_by_task
+
+
+def test_json_schema_is_built_once_per_type():
+    from pydantic import BaseModel
+
+    from inbox_triage.llm.base import json_schema
+
+    class Out(BaseModel):
+        answer: str
+
+    first = json_schema(Out)
+    assert first is json_schema(Out)  # cached, not regenerated per call
+    assert first == Out.model_json_schema()
