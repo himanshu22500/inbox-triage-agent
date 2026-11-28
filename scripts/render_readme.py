@@ -90,12 +90,19 @@ def headline(evals: dict[str, dict]) -> list[str]:
         lines.append(
             f"| `{label}` | {pct(m['category']['accuracy'])} / {num(m['category']['macro_f1'])} "
             f"| {pct(m['intent']['accuracy'])} | {pct(m['routing']['accuracy'])} "
-            f"| {pct(esc['precision'])} / {pct(esc['recall'])} "
+            f"| {_esc(esc)} "
             f"| {pct(j.get('grounded_rate'))} | {pct(f.get('rate'))} "
             f"| {secs(m['latency_ms']['p50'])} | {num(m['llm_calls_per_email']['mean'], 1)} |"
         )
     lines += ["", *_provenance(evals, rows)]
     return lines
+
+
+def _esc(esc: dict) -> str:
+    # A set with no gold escalations (the public one) has no meaningful P / R.
+    if not esc.get("positives"):
+        return "n/a"
+    return f"{pct(esc['precision'])} / {pct(esc['recall'])}"
 
 
 def _provenance(evals: dict[str, dict], labels: list[str]) -> list[str]:
@@ -239,12 +246,16 @@ def profiles(files: dict[str, dict]) -> list[str]:
     if not (before and after):
         return []
     return [
-        "### Optimisation: service overhead before and after",
+        "### Optimisation: non-LLM overhead before and after",
         "",
-        "| | ms / email (no LLM) | emails / s | pipeline build |",
+        "Profiling the non-LLM path showed pydantic rebuilding each output type's JSON",
+        "schema on every structured call; caching it per type removed that cost.",
+        "",
+        "| | commit | ms / email (no LLM, best of repeats) | emails / s |",
         "|---|---|---|---|",
-        f"| before | {num(before['ms_per_email_best'])} | {num(before['emails_per_s_best'], 1)} | {num(before['pipeline_build_s'], 3)} s |",
-        f"| after | {num(after['ms_per_email_best'])} | {num(after['emails_per_s_best'], 1)} | {num(after['pipeline_build_s'], 3)} s |",
+        f"| before | `{before['meta'].get('git_commit')}` | {num(before['ms_per_email_best'])} | {num(before['emails_per_s_best'], 1)} |",
+        f"| after | `{after['meta'].get('git_commit')}` | {num(after['ms_per_email_best'])} | {num(after['emails_per_s_best'], 1)} |",
+        f"| change | | {100 * (after['ms_per_email_best'] / before['ms_per_email_best'] - 1):+.0f}% | {100 * (after['emails_per_s_best'] / before['emails_per_s_best'] - 1):+.0f}% |",
         "",
         f"<sub>`{after['meta'].get('command')}` · {after['n']} emails · {hw(after['meta'])} · "
         f"[before]({before['_file']}) / [after]({after['_file']})</sub>",
