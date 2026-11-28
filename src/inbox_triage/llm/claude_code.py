@@ -199,6 +199,9 @@ class ClaudeCodeProvider(LLMProvider):
         self.effort = effort
         self.effort_by_task = dict(effort_by_task or {})
 
+    def cache_options(self, task: str) -> str:
+        return f"effort={self.effort_by_task.get(task, self.effort)}"
+
     async def _complete(
         self, *, task: str, system: str, prompt: str, schema: dict | None, model: str
     ) -> LLMResponse:

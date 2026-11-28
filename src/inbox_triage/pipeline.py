@@ -178,6 +178,7 @@ class TriagePipeline:
                 )
             result.latency_ms = round((time.perf_counter() - start) * 1000, 3)
             result.llm_calls = meter.n_calls
+            result.llm_cache_hits = meter.cache_hits
             result.input_tokens = meter.input_tokens
             result.output_tokens = meter.output_tokens
             record_result(span, result)

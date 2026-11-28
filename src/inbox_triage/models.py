@@ -271,5 +271,6 @@ class TriageResult(BaseModel):
     steps: list[StepMetric] = Field(default_factory=list)
     latency_ms: float = 0.0
     llm_calls: int = 0
+    llm_cache_hits: int = 0  # of llm_calls, answered from the response cache
     input_tokens: int = 0
     output_tokens: int = 0

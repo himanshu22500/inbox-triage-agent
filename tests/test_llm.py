@@ -248,3 +248,61 @@ def test_json_schema_is_built_once_per_type():
     first = json_schema(Out)
     assert first is json_schema(Out)  # cached, not regenerated per call
     assert first == Out.model_json_schema()
+
+
+async def test_response_cache_replays_without_a_model_call(tmp_path):
+    from inbox_triage.llm.base import (
+        CallMeter,
+        LLMProvider,
+        LLMResponse,
+        ResponseCache,
+        Usage,
+        metered,
+    )
+
+    class Counting(LLMProvider):
+        name = "counting"
+
+        def __init__(self) -> None:
+            super().__init__(model="m")
+            self.n = 0
+
+        async def _complete(self, *, task, system, prompt, schema, model):
+            self.n += 1
+            return LLMResponse(
+                text="{}", data={"n": self.n}, usage=Usage(10, 2), latency_ms=1234.0
+            )
+
+    p = Counting()
+    p.cache = ResponseCache(tmp_path)
+    first = await p.complete(task="t", system="s", prompt="hello", schema={"a": 1})
+    with metered(CallMeter()) as meter:
+        again = await p.complete(task="t", system="s", prompt="hello", schema={"a": 1})
+    assert p.n == 1 and again.data == first.data == {"n": 1}
+    assert meter.n_calls == 1 and meter.cache_hits == 1
+    assert meter.calls[0].latency_ms == 1234.0 and meter.input_tokens == 10
+    # Any change to what shapes the reply misses the cache.
+    await p.complete(task="t", system="s", prompt="hello!", schema={"a": 1})
+    await p.complete(task="t", system="s2", prompt="hello", schema={"a": 1})
+    assert p.n == 3
+    assert p.cache.stats()["hits"] == 1 and p.cache.stats()["misses"] == 3
+
+
+def test_cache_key_includes_effort_per_task():
+    from inbox_triage.llm.claude_code import ClaudeCodeProvider
+
+    p = ClaudeCodeProvider(
+        model="m", effort="medium", effort_by_task={"classify": "low"}
+    )
+    assert p.cache_options("classify") == "effort=low"
+    assert p.cache_options("draft") == "effort=medium"
+
+
+def test_get_provider_attaches_cache_only_when_configured(tmp_path):
+    from inbox_triage.config import Settings
+    from inbox_triage.llm import get_provider
+
+    assert get_provider(Settings()).cache is None
+    s = Settings(llm_cache_dir=str(tmp_path))
+    assert get_provider(s).cache is not None
+    assert get_provider(s, name="heuristic").cache is None  # rule-based: no cache

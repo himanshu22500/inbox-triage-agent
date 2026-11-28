@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     llm_max_concurrency: int = Field(4, ge=1, le=64)
     llm_rate_per_minute: float = Field(120.0, gt=0)
     llm_max_waiting: int = Field(256, ge=1)
+    # Response cache directory; empty = off (the eval turns it on).
+    llm_cache_dir: str = ""
 
     # -- Knowledge base and retrieval ------------------------------------------
     kb_dir: str = "data/kb"

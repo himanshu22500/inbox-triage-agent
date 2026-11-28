@@ -16,11 +16,15 @@ from __future__ import annotations
 import asyncio
 import contextvars
 import functools
+import hashlib
+import json
+import os
 import time
 from abc import ABC, abstractmethod
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, TypeVar
 
 from pydantic import BaseModel, ValidationError
@@ -88,6 +92,7 @@ class CallRecord:
     input_tokens: int
     output_tokens: int
     ok: bool = True
+    cached: bool = False  # answered from the response cache, no model call
 
 
 @dataclass
@@ -99,6 +104,10 @@ class CallMeter:
     @property
     def n_calls(self) -> int:
         return len(self.calls)
+
+    @property
+    def cache_hits(self) -> int:
+        return sum(c.cached for c in self.calls)
 
     @property
     def input_tokens(self) -> int:
@@ -136,6 +145,66 @@ def metered(meter: CallMeter | None = None) -> Iterator[CallMeter]:
         _METER.reset(token)
 
 
+class ResponseCache:
+    """Structured LLM replies on disk, keyed by everything that shapes a reply.
+
+    The key hashes the provider, model, provider-specific options (effort),
+    task, system prompt, prompt and schema, so any change to a prompt misses
+    the cache. Used by the eval so a re-run, or an ablation that shares
+    upstream stages with an earlier run, costs no model calls. A hit replays the
+    original latency and token counts on the meter, flagged ``cached``. Off in
+    serving by default (``INBOX_TRIAGE_LLM_CACHE_DIR`` empty).
+    """
+
+    def __init__(self, directory: str | Path) -> None:
+        self.dir = Path(directory)
+        self.hits = 0
+        self.misses = 0
+
+    @staticmethod
+    def key(*parts: object) -> str:
+        blob = json.dumps(parts, sort_keys=True, default=str, ensure_ascii=False)
+        return hashlib.sha256(blob.encode()).hexdigest()
+
+    def _path(self, key: str) -> Path:
+        return self.dir / key[:2] / f"{key}.json"
+
+    def get(self, key: str) -> LLMResponse | None:
+        try:
+            raw = json.loads(self._path(key).read_text())
+        except (OSError, ValueError):
+            self.misses += 1
+            return None
+        self.hits += 1
+        return LLMResponse(
+            text=raw.get("text", ""),
+            data=raw.get("data"),
+            usage=Usage(**raw.get("usage", {})),
+            latency_ms=float(raw.get("latency_ms", 0.0)),
+            model=raw.get("model", ""),
+        )
+
+    def put(self, key: str, response: LLMResponse) -> None:
+        path = self._path(key)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "text": response.text,
+            "data": response.data,
+            "usage": {
+                "input_tokens": response.usage.input_tokens,
+                "output_tokens": response.usage.output_tokens,
+            },
+            "latency_ms": response.latency_ms,
+            "model": response.model,
+        }
+        tmp = path.with_suffix(f".{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(payload, default=str))
+        os.replace(tmp, path)
+
+    def stats(self) -> dict[str, Any]:
+        return {"dir": str(self.dir), "hits": self.hits, "misses": self.misses}
+
+
 class LLMProvider(ABC):
     """One model backend. ``complete`` returns JSON when ``schema`` is given."""
 
@@ -160,6 +229,11 @@ class LLMProvider(ABC):
         self._max_waiting = max_waiting
         self._waiting = 0
         self.timeout_s = timeout_s
+        self.cache: ResponseCache | None = None
+
+    def cache_options(self, task: str) -> str:
+        """Provider options that change a reply (e.g. effort), for cache keys."""
+        return ""
 
     @abstractmethod
     async def _complete(
@@ -183,6 +257,31 @@ class LLMProvider(ABC):
     ) -> LLMResponse:
         """One call, behind backpressure, a concurrency gate, a rate limit and a
         timeout. Raises ``Overloaded`` at once when too many calls are waiting."""
+        cache_key = ""
+        if self.cache is not None and self.is_llm:
+            cache_key = ResponseCache.key(
+                self.name,
+                model or self.model,
+                self.cache_options(task),
+                task,
+                system,
+                prompt,
+                schema,
+            )
+            hit = self.cache.get(cache_key)
+            if hit is not None:
+                meter = current_meter()
+                if meter is not None:
+                    meter.calls.append(
+                        CallRecord(
+                            task=task,
+                            latency_ms=hit.latency_ms,
+                            input_tokens=hit.usage.input_tokens,
+                            output_tokens=hit.usage.output_tokens,
+                            cached=True,
+                        )
+                    )
+                return hit
         if self._max_waiting is not None and self._waiting >= self._max_waiting:
             raise Overloaded(f"{self._waiting} LLM calls already waiting")
         self._waiting += 1
@@ -217,6 +316,8 @@ class LLMProvider(ABC):
             self._gate.release()
         if not response.latency_ms:
             response.latency_ms = (time.perf_counter() - start) * 1000
+        if cache_key and self.cache is not None:
+            self.cache.put(cache_key, response)
         meter = current_meter()
         if meter is not None and self.is_llm:
             meter.calls.append(

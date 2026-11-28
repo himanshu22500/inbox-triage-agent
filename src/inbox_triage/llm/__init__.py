@@ -10,6 +10,7 @@ from inbox_triage.llm.base import (
     LLMResponse,
     Overloaded,
     RateLimiter,
+    ResponseCache,
     Usage,
     current_meter,
     metered,
@@ -23,6 +24,7 @@ __all__ = [
     "LLMResponse",
     "Overloaded",
     "RateLimiter",
+    "ResponseCache",
     "Usage",
     "current_meter",
     "get_provider",
@@ -34,7 +36,15 @@ __all__ = [
 def get_provider(
     settings: Settings, *, name: str | None = None, model: str | None = None
 ) -> LLMProvider:
-    """Build the provider named in settings (or ``name``)."""
+    """Build the provider named in settings (or ``name``), with the response
+    cache attached when ``settings.llm_cache_dir`` is set."""
+    provider = _build(settings, name=name, model=model)
+    if settings.llm_cache_dir and provider.is_llm:
+        provider.cache = ResponseCache(settings.llm_cache_dir)
+    return provider
+
+
+def _build(settings: Settings, *, name: str | None, model: str | None) -> LLMProvider:
     name = (name or settings.provider).strip().lower()
     model = model or settings.model
     if name == "claude-code":
