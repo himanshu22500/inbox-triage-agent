@@ -14,6 +14,8 @@ def test_accuracy_and_macro_f1_hand_computed():
     assert math.isclose(report["b"]["f1"], 0.5)
     assert report["c"]["f1"] == 0.0 and report["c"]["support"] == 1
     assert math.isclose(M.macro_f1(gold, pred), (2 / 3 + 0.5 + 0) / 3)
+    # A predicted class absent from gold adds no zero term.
+    assert math.isclose(M.macro_f1(["a", "a"], ["a", "z"]), 2 / 3)
 
 
 def test_binary_and_confusion():

@@ -1,8 +1,12 @@
 """Metric definitions. Small and explicit, so every README number is auditable.
 
 - accuracy: share of items whose prediction equals the gold label.
-- macro-F1: unweighted mean over classes of per-class F1, where the class set is
-  the union of gold and predicted labels (a class never predicted scores F1 0).
+- macro-F1: unweighted mean of per-class F1 over the classes that occur in the
+  gold labels (as with scikit-learn's ``labels=`` set to the gold classes). A
+  wrong prediction still costs its gold class recall; a predicted class that
+  never occurs in gold (e.g. "billing" on a set with no billing mail, or
+  "error") adds no extra zero term. This matters for a dataset that covers
+  only some classes.
 - binary P/R/F1: for one positive class (e.g. "escalated").
 - percentiles: nearest-rank on the sorted values.
 """
@@ -48,7 +52,8 @@ def macro_f1(gold: Sequence[Hashable], pred: Sequence[Hashable]) -> float:
     if not gold:
         return float("nan")
     report = per_class(gold, pred)
-    return sum(r["f1"] for r in report.values()) / len(report)
+    classes = {str(g) for g in gold}
+    return sum(report[c]["f1"] for c in classes) / len(classes)
 
 
 def binary(gold: Sequence[bool], pred: Sequence[bool]) -> dict[str, float]:
