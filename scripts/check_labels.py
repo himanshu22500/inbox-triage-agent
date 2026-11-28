@@ -124,16 +124,19 @@ def _check_record(row: EvalEmail) -> list[str]:
         if lab.priority != "low":
             out.append("spam must have priority low")
     else:
-        if not 1 <= len(docs) <= 3:
-            out.append(f"non-spam needs 1-3 gold_doc_ids, has {len(docs)}")
+        # Up to 3 topical documents, plus escalation-policy on escalated mail.
+        cap = 4 if lab.route is Route.human_review else 3
+        if not 1 <= len(docs) <= cap:
+            out.append(f"non-spam needs 1-{cap} gold_doc_ids, has {len(docs)}")
         if lab.route is Route.human_review and "escalation-policy" not in docs:
             out.append("human_review record must cite escalation-policy")
 
     if row.history:
         if row.in_reply_to != row.history[-1].message_id:
             out.append("in_reply_to must equal the last history message_id")
-        if not row.subject.startswith("Re: "):
-            out.append("a reply's subject must start with 'Re: '")
+        # Gmail writes "Re: ", Outlook "RE: ".
+        if not row.subject.lower().startswith("re: "):
+            out.append("a reply's subject must start with 'Re: ' or 'RE: '")
         dates = [h.date for h in row.history] + [row.date]
         if dates != sorted(dates) or len(set(dates)) != len(dates):
             out.append("history dates must be strictly increasing and before the email")

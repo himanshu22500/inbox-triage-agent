@@ -7,7 +7,7 @@ smart-thermostat company**. No real mail, customers or companies are involved.
 |---|---|
 | `spec/company-facts.md` | The fact sheet: Hearthly's products, prices and policies. The single source for everything below. |
 | `kb/` | The knowledge base the retriever searches. Written in a separate pass from the same fact sheet. |
-| `eval/emails.jsonl` | The labelled eval set: 120 customer emails with gold labels. Every published metric is computed on it. |
+| `eval/emails.jsonl` | The labelled eval set: 300 customer emails with gold labels. Every synthetic-set metric in the README is computed on it. |
 | `eval/review_notes.md` | Borderline labelling decisions from the hand-check pass. |
 | `samples/inbox.mbox`, `samples/eml/` | A sample mailbox built from the eval set, for the mbox and `.eml` ingest paths. |
 
@@ -32,18 +32,18 @@ smart-thermostat company**. No real mail, customers or companies are involved.
   by `inbox_triage.routing.route_policy` from the other labels. Message ids,
   thread ids, timestamps and the quoted-history blocks of replies were filled in
   mechanically by a one-off build step that is not kept in the repo.
-- **Hand-check pass.** After all 120 emails were written, each one was re-read
-  against the guide as if new, and every label it would now assign differently
-  was changed. **4 of 120 records changed (4 fields in total):** priority on 2
-  (`high` → `normal`: a legal threat with no deadline meets none of the guide's
-  `high` criteria, and its flag already escalates it), and `answerable` on 2
-  (`true` → `false`: the knowledge base says Alexa and PayPal are supported, but
-  has nothing on the follow-up problem these customers describe). The other 116
-  records kept every label. After the hand-check, the bodies of 6 emails were
-  lengthened to cover the long, rambling end of the length range, with no change
-  to what they ask for. Their labels were checked again and none changed.
-  `eval/review_notes.md` lists the borderline cases and the reasoning behind
-  each one.
+- **Three batches, each hand-checked.** The set was written in three batches
+  by separate author passes: e001–e120 (the core distribution), e121–e210
+  (hard classification boundaries) and e211–e300 (realistic messiness:
+  forwards, disclaimers, injections, third-party PII, very short and very long
+  messages). Later batches followed the conventions the first batch had
+  already settled, and senders were renamed where names collided. After each
+  batch was written, every record was re-read cold against the guide and every
+  label it would now assign differently was changed: **11 fields in 11 of 300
+  records** (4 + 3 + 4), mostly sentiment and priority; no gold route changed.
+  In the first batch, 6 bodies were lengthened afterwards with no label
+  change. `eval/review_notes.md` lists every change, the borderline cases and
+  the reasoning behind each one.
 - **Automated check.** `scripts/check_labels.py` validates every record. It
   checks the schema, that ids are sequential and unique, that each intent
   belongs to its category, and that route and escalate match `route_policy`. It
@@ -61,90 +61,85 @@ uv run pytest -q tests/test_dataset.py
 ## What the set contains
 
 - 10 categories, 25 intents, 4 priorities, 4 sentiments, 5 escalation flags.
-- Bodies of 32 to 195 words (median 62, counting only the new text of a reply).
-  The styles are polite, terse, rambling, all-caps anger, non-native English,
-  everyday typos and formal letters.
-- 26 replies in a thread with 1 to 3 earlier messages. The latest body quotes
-  the history the way mail clients do: 20 Gmail-style (`On ... wrote:` with `>`
-  lines), 6 Outlook-style (`-----Original Message-----` blocks). Subjects start
-  with `Re: `.
-- About 40 emails end in a signature block: `-- ` delimiters, "Sent from my
-  iPhone", name/title/company/phone blocks and legal disclaimers.
+- 72 replies in a thread with 1 to 3 earlier messages, quoting the history
+  the way mail clients do (Gmail-style `On ... wrote:` with `>` lines and
+  Outlook-style `-----Original Message-----` blocks; subjects start with
+  `Re: ` or `RE: `), plus forwarded messages.
+- Styles: polite, terse, rambling, all-caps anger, non-native English,
+  everyday typos and formal letters; bodies from a few words to several
+  hundred.
+- Signature blocks: `-- ` delimiters, "Sent from my iPhone",
+  name/title/company/phone blocks and legal disclaimers.
 - Multi-intent emails are labelled with the need the customer most wants
   resolved now, and `notes` says what else they asked.
-- 4 prompt-injection attempts: two are pure spam, and two are a genuine
-  request with an injected instruction (one in the body, one in the signature).
-  They are labelled by their real content.
+- Prompt-injection attempts, some in pure spam and some inside a genuine
+  request (in the body, a signature or a quoted message). They are labelled
+  by their real content.
 - Hard negatives:
   - angry but not urgent emails, which are not escalated;
   - a freezing house with no hazard, which is urgent but has no `safety_issue`;
   - orders over $500 that are not disputes;
   - a bank mentioned only because the customer switched banks;
   - legal-sounding email disclaimers.
-- `notes` gives a one-sentence rationale on every record. 22 notes start with or
-  contain "Ambiguous" and explain the call.
+- `notes` gives a one-sentence rationale on every record; ambiguous calls say
+  so and explain the decision.
 
 ### Distribution
 
 Output of `uv run python scripts/check_labels.py`:
 
-120 emails, 26 replies in a thread, 20 escalated to human_review, 10 of 106 non-spam not answerable from the KB.
+300 emails, 72 replies in a thread, 49 escalated to human_review, 22 of 261 non-spam not answerable from the KB.
 
 | category | n | % |
 |---|---:|---:|
-| billing | 13 | 11 |
-| refund | 13 | 11 |
-| shipping | 14 | 12 |
-| technical_support | 16 | 13 |
-| account_access | 10 | 8 |
-| product_question | 12 | 10 |
-| privacy_request | 8 | 7 |
-| complaint | 11 | 9 |
-| sales_partnership | 9 | 8 |
-| spam | 14 | 12 |
+| billing | 31 | 10 |
+| refund | 31 | 10 |
+| shipping | 34 | 11 |
+| technical_support | 40 | 13 |
+| account_access | 25 | 8 |
+| product_question | 30 | 10 |
+| privacy_request | 20 | 7 |
+| complaint | 28 | 9 |
+| sales_partnership | 22 | 7 |
+| spam | 39 | 13 |
 
 | route | n | % |
 |---|---:|---:|
-| billing | 19 | 16 |
-| logistics | 12 | 10 |
-| support | 28 | 23 |
-| sales | 20 | 17 |
-| privacy | 7 | 6 |
-| human_review | 20 | 17 |
-| spam | 14 | 12 |
+| billing | 43 | 14 |
+| logistics | 29 | 10 |
+| support | 72 | 24 |
+| sales | 51 | 17 |
+| privacy | 17 | 6 |
+| human_review | 49 | 16 |
+| spam | 39 | 13 |
 
 | priority | n | % |
 |---|---:|---:|
-| urgent | 9 | 8 |
-| high | 25 | 21 |
-| normal | 52 | 43 |
-| low | 34 | 28 |
+| urgent | 21 | 7 |
+| high | 54 | 18 |
+| normal | 135 | 45 |
+| low | 90 | 30 |
 
 | sentiment | n | % |
 |---|---:|---:|
-| positive | 13 | 11 |
-| neutral | 65 | 54 |
-| negative | 27 | 22 |
-| angry | 15 | 12 |
+| positive | 30 | 10 |
+| neutral | 169 | 56 |
+| negative | 71 | 24 |
+| angry | 30 | 10 |
 
 | flag | n | % |
 |---|---:|---:|
-| legal_threat | 4 | 3 |
-| safety_issue | 4 | 3 |
-| wants_human | 6 | 5 |
-| high_value_dispute | 3 | 2 |
-| chargeback_threat | 3 | 2 |
-| (none) | 102 | 85 |
+| legal_threat | 9 | 3 |
+| safety_issue | 9 | 3 |
+| wants_human | 15 | 5 |
+| high_value_dispute | 7 | 2 |
+| chargeback_threat | 8 | 3 |
+| (none) | 257 | 86 |
 
 | answerable | n | % |
 |---|---:|---:|
-| true | 96 | 80 |
-| false | 24 | 20 |
-
-(`answerable` is `false` for all 14 spam emails by definition, so 10 non-spam
-emails ask for something the knowledge base doesn't cover. Flag percentages are
-per email; two emails carry two flags. Of the 20 human-review emails, 18 are
-escalated by a flag and 2 only because they are angry and urgent.)
+| true | 239 | 80 |
+| false | 61 | 20 |
 
 ## Record schema
 
@@ -202,9 +197,9 @@ Read every metric computed on this set with these in mind:
 - **Possible same-family advantage.** The classifier under test may run on the
   same model family that wrote the data and may find its phrasing and label
   boundaries unusually familiar.
-- **Small.** With 120 emails, a single email is about 0.8 points of accuracy,
-  and the rarer slices (each escalation flag appears 3 to 6 times) are too small
-  for per-slice claims.
+- **Still small.** With 300 emails, a single email is about 0.3 points of
+  accuracy, and the rarer slices (each escalation flag appears 7 to 15 times)
+  are too small for per-slice claims.
 - **Gold docs were chosen before the knowledge base existed.** `gold_doc_ids`
   refer to document ids agreed up front, and the documents in `kb/` were written
   in parallel from the same fact sheet. If a fact lands in a different document

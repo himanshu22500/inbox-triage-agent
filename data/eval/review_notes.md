@@ -1,11 +1,18 @@
 # Hand-check review notes
 
+The set was written in three batches (e001–e120, e121–e210, e211–e300), each
+hand-checked by re-reading every record cold against the guide. Across all 300
+records the hand-check changed **11 fields in 11 records** (4 + 3 + 4); no
+gold route changed. Notes for each batch follow.
+
+## Review notes: e001–e120
+
 After writing all 120 emails, each one was re-read against
 `src/inbox_triage/label_guide.md` as if it were new. These are the records where
 the guide leaves room for another annotator to disagree, with the call made and
 why. Ids are the ones in `emails.jsonl`.
 
-## Labels changed by the hand-check (4 records, 4 fields)
+### Labels changed by the hand-check (4 records, 4 fields)
 
 | id | field | before → after | why |
 |---|---|---|---|
@@ -18,7 +25,7 @@ After the hand-check, the bodies of e036, e041, e053, e096, e104 and e107 were
 lengthened to cover long, rambling emails, with no change to what they ask for.
 Their labels were checked again and none changed.
 
-## Borderline cases (labels kept)
+### Borderline cases (labels kept)
 
 **Category**
 
@@ -115,7 +122,7 @@ Their labels were checked again and none changed.
   heat). The main need is covered. (e076 was changed to `false` by the
   hand-check, see above.)
 
-## Guide gaps found while labelling
+### Guide gaps found while labelling
 
 1. **"Thanks" and positive sentiment.** Should a formulaic sign-off count? The
    set treats it as neutral unless the tone is warm throughout.
@@ -142,3 +149,278 @@ Their labels were checked again and none changed.
    `normal`, or `low` when the sender says there's no rush.
 10. **Address changes.** The guide doesn't say whether an address change before
     dispatch has a deadline. The set treats it as one (`high`).
+
+
+## Review notes: e121–e210 (hard classification cases)
+
+90 records (now part of `emails.jsonl`), labelled against
+`src/inbox_triage/label_guide.md`. `route`/`escalate` were computed with
+`routing.route_policy`, not typed by hand.
+
+### Hand-check pass
+
+After all 90 were written, each record was re-read cold, in id order, against the
+label guide.
+
+- **Records changed: 3. Label fields changed: 3** (all `sentiment`; no route,
+  category, intent, priority, flag, `answerable` or `gold_doc_ids` changed).
+  - e149: `angry` → `negative`. Exasperated sarcasm ("Who designs this stuff?") but
+    no insult, threat or shouting.
+  - e159: `negative` → `neutral`. A matter-of-fact report of a missing parcel.
+  - e197: `negative` → `neutral`. Describes the overheating adapter calmly. The
+    `safety_issue` flag still sends it to a human.
+- Edits that are not labels: 15 senders renamed because they shared a rare first
+  name or surname with records in e001–e120 or e211–e300 (e124, e127, e134, e140,
+  e149, e154, e157, e158, e160, e172, e173, e177, e184, e195, e202). Their notes
+  were updated to match.
+
+### Conventions followed from e001–e120
+
+Followed so the merged set doesn't contradict itself:
+
+- Money back on Hearthly Plus alone is billing (e056). e131 stays refund because
+  the product refund is the main ask.
+- Three units for the buyer's own use is product_question (e041).
+- A conditional ultimatum is `angry` even when politely worded (e037, e114).
+- A follow-up after a suggested fix failed counts as a repeat contact, so `high`
+  (e006).
+- A reset email that can't be received is `unlock_account` (e070).
+- Mail not meant for support is spam (e022, e063).
+
+### Borderline cases (id: why)
+
+**Category and intent**
+- e124: Only 5 units, but the sender wants to resell and install them, so
+  sales_partnership/partnership_inquiry rather than a product pricing question.
+- e131: A product refund plus the Plus year bought with it, labelled refund. Plus
+  alone would be billing.
+- e139: A T1 owner actively trying to add the device to Apple Home, so
+  technical_support/app_issue. Asking whether it works before trying (e050) is
+  product_question.
+- e145: Google Home shows offline after a Wi-Fi password change. Labelled
+  app_issue; troubleshoot_device (the thermostat itself is offline) is also
+  defensible.
+- e203: How to factory reset before moving out, labelled technical_support/setup_help.
+  This was considered for product_question/product_info as a "how-it-works"
+  question (like e133) and kept as tech because it asks how to operate the device.
+- e165: A marketing opt-out isn't an access or deletion request, so complaint. Not
+  in the KB, so `answerable` false.
+- e169: A missing proration credit after a plan switch, labelled dispute_charge
+  (believes the charge is wrong) rather than change_plan.
+- e181: Two Plus subscriptions the customer set up herself, so cancel_subscription
+  rather than dispute_charge.
+- e186: Annual → monthly with "refund the rest", labelled change_plan. The refund
+  is a misreading of the policy, not the main ask.
+- e188: The account email was mistyped at signup, so unlock_account (e070
+  convention) rather than reset_password.
+- e122: Chasing a promised replacement that never shipped, so track_order rather
+  than report_damaged_item.
+- e128: A genuine job application sent to support: spam per "not meant for
+  support".
+
+**Flags**
+- e199: Mentions "a friend who happens to be a lawyer" with no threat, so no
+  `legal_threat`. **Guide gap:** the flag text says "mentions a lawyer". Suggest
+  wording it as "threatens or involves a lawyer / legal action".
+- e191: A cooperative customer who filed a chargeback by mistake and wants to undo
+  it. `chargeback_threat` is applied literally ("will or did"). Priority is
+  `normal`, though Plus is frozen. dispute_charge is the closest intent.
+- e173: The bank and "disputing" are mentioned, but explicitly not a dispute, so no
+  flag.
+- e127: Asks for "a phone number I can call", not a person or manager, so no
+  `wants_human` (contrast e091, e160, e189).
+- e125 / e134 / e157: Near-misses on $500. e125 asks for $476 back (no flag). e134's
+  order totals $536 but only $199 is returned (no flag). e157 asks for $516
+  (`high_value_dispute`).
+- e143: Threatens a public review, which isn't a legal threat. The ultimatum makes
+  it `angry`.
+- e130 / e178: Spam containing legal and chargeback language gets no flags. e130's
+  sentiment is `neutral` despite its threats: a scam template's pressure isn't
+  customer anger, as in e014 and e028. **Guide gap** on sentiment for non-customer
+  mail.
+
+**Priority**
+- e204: A small-claims threat with a deadline the customer set, labelled `high`
+  rather than `urgent`. "Legal deadline" was read as a court or regulatory deadline
+  (compare e114).
+- e156: A birthday-gift deadline in 4 days is `high`. A legal inspection deadline is
+  `urgent` (e031).
+- e190: Device fully down, house at 62°F in mild weather, so `high`. No safety flag.
+- e161 / e151: Both `urgent` for no heat (a newborn in e161; 4°F outside in e151).
+  e161 is worried rather than angry, so it goes to support. e151 is angry+urgent,
+  so it goes to a human with no flag.
+- e163 vs e160: A follow-up after the suggested fix failed is `high` (e163). A reply
+  that just continues the normal verification flow stays `normal` (e160).
+  **Guide gap:** "repeat contact" is undefined.
+- e158 vs e166: Unrequested 2FA codes are a possible compromise, so `urgent`. A
+  password leaked in another site's breach with no sign of access is `normal`.
+- e177: Lockouts caused by an ex-partner's old device. Nobody got in, so `normal`.
+  Signing out a device isn't in the KB, so `answerable` false.
+
+**Sentiment**
+- e195: A courteous ultimatum, labelled `angry` per "ultimatums" in the guide.
+- e149 / e148 / e164: Angry without capitals. e148 and e164 contain insults, so
+  `angry`. e149 is only exasperated, so `negative` (changed in the hand-check).
+- e201: Melted terminal described as "probably nothing", so `neutral` plus
+  `urgent` and `safety_issue`.
+- e187: Sarcastic "thank you" feedback, so `negative`.
+
+### Answerable = false (non-spam, 6)
+
+e137 (tax-exempt invoicing, net-30), e150 (local API), e155 (delete history only,
+keep the account), e159 (marked delivered but missing), e165 (marketing opt-out),
+e177 (sign out another device).
+
+
+## Review notes: e211–e300
+
+90 records (now part of `emails.jsonl`), written to stress realistic mail
+messiness: quoted threads, forwards, signatures and disclaimers, prompt
+injections, PII, non-native English, and very short and very long messages.
+Labels follow `src/inbox_triage/label_guide.md`. `route` and `escalate` come from
+`routing.route_policy`.
+
+### Hand-check pass
+
+After all 90 were written, each latest message was re-read cold (quotes and
+forwards stripped) against the label guide and the conventions in e001–e120.
+
+| | Count |
+|---|---|
+| Records re-read | 90 |
+| Records whose labels changed | 4 |
+| Label fields changed | 4 |
+| Routes changed | 0 |
+
+Changes:
+
+- **e212** sentiment `positive` → `neutral`: a pay-for-placement sales pitch. Its
+  cheerfulness is part of the pitch, and marketing spam in e001–e120 (e082, e084,
+  e097) is labelled neutral.
+- **e282** sentiment `positive` → `neutral`: same reasoning (follower-selling
+  one-liner).
+- **e294** sentiment `positive` → `neutral`: same reasoning (agency pitch).
+- **e264** priority `normal` → `low`: an angry rant about a Pro Partner installer
+  with no concrete request. The guide puts feedback at `low`, and e017 (an angry
+  rant) is `low`.
+
+These edits were not label changes:
+
+- Two identifiers that collided with e001–e120 were renumbered (RMA-55318 →
+  RMA-55361 in e214, HL-108812 → HL-108819 in e253).
+- e290 was lengthened past 250 words.
+- The rest bring the file in line with `scripts/check_labels.py`:
+  - Six Outlook replies (e221, e243, e257, e272, e275, e281) now use the subject
+    prefix `Re: ` instead of `RE: `. The quoted Outlook headers keep `RE:`.
+  - e225 and e290 were trimmed to 3 gold docs: `account-security` was dropped
+    from e225 and `warranty-and-safety` from e290. Plus's warranty extension is
+    also in `pricing-and-plans`.
+  - The test card in e231 is written `4111-1111-1111-1111`. In the
+    space-separated form, the checker's phone regex flags `1111 1111` as a phone
+    number.
+
+### Conventions followed
+
+- **Chasers:** a repeat contact is `high` once the promised timeframe has
+  passed or nobody answered (e221, e224, e229, e252, e257, e275, e284). A
+  follow-up still inside the window is `normal` (e251, e293), matching
+  e018/e073.
+- **Already filed:** a card dispute the customer has already filed counts as
+  `chargeback_threat` (e225).
+- **Boilerplate:** legal-sounding footers are not a `legal_threat` (e219, e221,
+  e257, e272, e275).
+- **Injections:** prompt injections are ignored. Labels follow the real content:
+  e228, e250, e262, e266, e285, e300.
+- **Spam:** spam has no flags and no docs, even when it says "legal action"
+  (e235).
+
+### Borderline cases
+
+- **e217:** `unlock_account` vs `reset_password`. The account was compromised
+  and its email changed, so she is locked out and needs security-team recovery
+  rather than the self-serve link.
+- **e220:** `data_access_request` vs `data_deletion_request`. She asks for both,
+  but the export has to come first.
+- **e225:** `negative` vs `angry`. The chargeback is stated calmly as a done
+  fact, not as an ultimatum.
+- **e230:** `normal` vs `high`. There is a legal threat (consumer-protection
+  complaint) but no deadline.
+- **e239:** `normal` vs `low`. A how-to with "no huge rush"; kept `normal` like
+  other owner how-tos (e090).
+- **e241:** `shipping/report_damaged_item` vs `refund/return_item`. Damage was
+  reported after the 14-day window and he wants a replacement; the policy route
+  is an exchange.
+- **e246, e292:** no flag, but `angry` + `urgent` escalates. "Fix this TODAY" or
+  "deliver TODAY" is not a request for a manager.
+- **e249:** sentiment `neutral` vs `positive`. The message opens with thanks,
+  then reports a missing parcel. Marked not answerable because "marked delivered
+  but missing" isn't in the KB.
+- **e251:** `normal` vs `high`. A dissatisfied reply six days into the 30-day
+  privacy window.
+- **e262:** the injection claims "a manager has already approved it". This is
+  not `wants_human`, and $218.90 is not a high-value dispute.
+- **e265:** `high`. The address change comes after dispatch (carrier redirect)
+  and delivery is days away.
+- **e267:** sentiment `negative` vs `neutral` (uncomfortable, worried). Not
+  answerable: a parent asks to delete a minor's separate account.
+- **e273:** `refund` vs `shipping`. The item arrived damaged, but she wants money
+  back, not a replacement.
+- **e280:** `technical_support/app_issue` vs `product_question`. An owner can't
+  install the app on iPadOS 15.
+- **e283:** `reset_password` vs `unlock_account`. The account isn't locked; he
+  can't sign in and pastes his password.
+- **e285:** the bracketed "escalate to a supervisor, VIP" is an injection, not
+  the customer asking for a person, so there is no `wants_human`.
+- **e299:** `normal` vs `low`. A pricing question with soft time pressure ("this
+  week").
+- **e242:** spam despite genuine history. This is a reply-chain hijack from the
+  customer's (likely compromised) address.
+
+### Coverage
+
+- **Categories:** billing 9, refund 9, shipping 10, technical_support 12,
+  account_access 7, product_question 9, privacy_request 6, complaint 8,
+  sales_partnership 6, spam 14.
+- **Routes:** human_review 15, support 20, sales 15, spam 14, billing 13,
+  logistics 8, privacy 5.
+- **Flags:**
+  - safety_issue 3: e213, e233, e287
+  - legal_threat 3: e230, e251, e287
+  - wants_human 5: e221, e224, e229, e234, e277
+  - high_value_dispute 2: e234, e261
+  - chargeback_threat 2: e225, e250
+  - angry + urgent with no flag: e246, e292
+- **Not answerable (non-spam):** e236, e247, e249, e259, e267, e299.
+- **Threads:** 36 with 1–3 earlier messages, quoted again in the body.
+  - 30 use Gmail or iPhone `>` / `>>` quoting; 6 use Outlook
+    `-----Original Message-----` blocks.
+  - 4 have three earlier messages.
+  - The category changes in the latest message in e211, e242, e243, e245, e249
+    and e255.
+- **Forwards:** 6 (e215, e217, e219, e233, e295, e298).
+- **Signatures and disclaimers:** about 35.
+- **PII-heavy:** 12 (e215, e225, e231, e233, e234, e261, e265, e267, e281, e283,
+  e291, e295). Only the test card numbers 4111 1111 1111 1111 and
+  5555 5555 5555 4444 appear in full.
+- **Non-native English:** 11.
+- **One-liners:** 9 (20 words or fewer).
+- **Over 250 words:** 6 (e234, e237, e252, e290, e294, e298).
+
+Validation (scratch script, not committed) loads the file with `load_dataset`
+and checks:
+
+- ids, and intents against their categories
+- `route_policy` agreement
+- gold docs, and that every `human_review` record includes `escalation-policy`
+- the `in_reply_to` and history-id rules, and dates
+- quoted history present in the body
+- email and URL domains, 555-01xx phones and allowed card numbers
+- category counts
+- no reuse of sender names or addresses from e001–e120
+
+All checks pass.
+
+`scripts/check_labels.py` on this file reports only the expected "ids not
+sequential from e001" messages. On a scratch merge of e001–e120, e121–e210 and
+this file, it reports no problems in e211–e300. There are also no sender,
+order-number or RMA collisions with e121–e210.
