@@ -137,3 +137,12 @@ def test_cli_eval_run(tmp_path, monkeypatch):
     assert result.exit_code == 0, result.output
     summary = json.loads(result.stdout)
     assert summary["n"] == 5 and summary["errors"] == 0
+
+
+def test_smaller_limit_is_a_subset_of_a_larger_one():
+    from inbox_triage.eval.dataset import load_dataset
+
+    rows = load_dataset(DATASET)
+    small = {r.id for r in sample(rows, 15, seed=13)}
+    large = {r.id for r in sample(rows, 30, seed=13)}
+    assert len(small) == 15 and small <= large

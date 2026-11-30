@@ -48,7 +48,7 @@ class EvalConfig(BaseModel):
     mode: Literal["full", "classify"] = "full"
     limit: int | None = None
     seed: int = 13
-    concurrency: int = 4
+    concurrency: int = 3
     provider: str | None = None  # default: settings.provider
     model: str | None = None
     effort: str | None = None
@@ -60,16 +60,23 @@ class EvalConfig(BaseModel):
     judge_model: str | None = None
     # Default: the run's provider; a heuristic run needs a real LLM judge.
     judge_provider: str | None = None
-    judge_concurrency: int = 6
+    judge_concurrency: int = 3
     kb_dir: str | None = None
+    # Response cache: a re-run, or a variant that shares upstream calls with an
+    # earlier run, costs no model calls. None = off.
+    cache_dir: str | None = ".cache/llm"
 
 
 def sample(rows: list[EvalEmail], limit: int | None, seed: int) -> list[EvalEmail]:
-    """A seeded sample, returned in id order so runs line up record by record."""
-    if limit is None or limit >= len(rows):
-        chosen = list(rows)
-    else:
-        chosen = random.Random(seed).sample(rows, limit)
+    """A seeded sample, returned in id order so runs line up record by record.
+
+    The sample is a prefix of one seeded shuffle, so with the same seed a smaller
+    ``--limit`` is always a subset of a larger one: an ablation on 15 emails
+    scores exactly 15 of the emails in a 30-email run.
+    """
+    order = sorted(rows, key=lambda r: r.id)
+    random.Random(seed).shuffle(order)
+    chosen = order if limit is None else order[:limit]
     return sorted(chosen, key=lambda r: r.id)
 
 
@@ -91,6 +98,7 @@ def _settings_for(config: EvalConfig, base: Settings) -> Settings:
             updates[key] = value
     if config.provider:
         updates["provider"] = config.provider
+    updates["llm_cache_dir"] = config.cache_dir or ""
     # model_copy skips validation; re-validate so bad values still fail fast.
     return Settings.model_validate({**base.model_dump(), **updates})
 
@@ -153,6 +161,7 @@ async def _classify_all(
                 error=error,
                 latency_ms=(time.perf_counter() - start) * 1000,
                 llm_calls=meter.n_calls,
+                llm_cache_hits=meter.cache_hits,
                 input_tokens=meter.input_tokens,
                 output_tokens=meter.output_tokens,
             )
@@ -285,6 +294,7 @@ def score(
 
     out["latency_ms"] = M.summary([res.latency_ms for res in results])
     out["llm_calls_per_email"] = M.summary([float(res.llm_calls) for res in results])
+    out["llm_cache_hits"] = sum(res.llm_cache_hits for res in results)
     out["input_tokens_per_email"] = M.summary(
         [float(res.input_tokens) for res in results]
     )
@@ -488,6 +498,7 @@ async def run_eval(
 
     verdicts = None
     judge_meter = None
+    jp: LLMProvider | None = None
     if config.mode == "full" and config.judge:
         kb: dict[str, list[KBChunk]] = {}
         for chunk in getattr(retriever, "chunks", []) or []:
@@ -540,6 +551,10 @@ async def run_eval(
             k=settings.retrieval_k,
             use_critic=settings.use_critic,
         ),
+        "llm_cache": {
+            "pipeline": provider.cache.stats() if provider.cache else None,
+            "judge": jp.cache.stats() if jp is not None and jp.cache else None,
+        },
         "judge_cost": {
             "calls": judge_meter.n_calls if judge_meter else 0,
             "input_tokens": judge_meter.input_tokens if judge_meter else 0,

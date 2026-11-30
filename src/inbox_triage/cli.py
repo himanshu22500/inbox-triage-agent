@@ -319,7 +319,7 @@ def eval_run(
     mode: str = typer.Option("full", help="full | classify"),
     limit: int | None = typer.Option(None, help="Seeded sample size"),
     seed: int = typer.Option(13),
-    concurrency: int = typer.Option(4, help="Emails in flight"),
+    concurrency: int = typer.Option(3, help="Emails in flight"),
     provider: str | None = typer.Option(
         None, help="claude-code | anthropic | heuristic"
     ),
@@ -334,7 +334,11 @@ def eval_run(
     judge_provider: str | None = typer.Option(
         None, help="Default: --provider. Use claude-code to judge a heuristic run."
     ),
-    judge_concurrency: int = typer.Option(6),
+    judge_concurrency: int = typer.Option(3),
+    cache_dir: str = typer.Option(
+        ".cache/llm", help="LLM response cache; a re-run costs no calls"
+    ),
+    cache: bool = typer.Option(True, help="--no-cache to call the model every time"),
     out_dir: str = typer.Option("benchmarks/results"),
 ) -> None:
     """Run the labelled eval and write benchmarks/results/eval-<label>-<ts>.json."""
@@ -363,6 +367,7 @@ def eval_run(
         judge_model=judge_model,
         judge_provider=judge_provider,
         judge_concurrency=judge_concurrency,
+        cache_dir=cache_dir if cache else None,
     )
     report = asyncio.run(run_eval(config, settings=settings, out_dir=out_dir))
     m = report["metrics"]
@@ -376,6 +381,7 @@ def eval_run(
         "emails_per_min": round(report["throughput"]["emails_per_min"], 2),
         "p50_latency_s": round(m["latency_ms"]["p50"] / 1000, 2),
         "llm_calls_per_email": round(m["llm_calls_per_email"]["mean"], 2),
+        "llm_cache": report["llm_cache"],
     }
     if "judge" in m:
         summary["grounded_rate"] = round(m["judge"]["grounded_rate"], 4)

@@ -22,7 +22,9 @@ START, END = "<!-- results:start -->", "<!-- results:end -->"
 
 # Which eval labels appear where (labels are chosen when a run is launched).
 HEADLINE = ["full", "public-classify"]
-ABLATIONS = ["full", "no-critic", "no-retrieval", "heuristic"]
+# The ablations run on a 15-email subset; "full-15" is the full graph on the
+# same 15 emails (seeded samples nest, see eval.runner.sample).
+ABLATIONS = ["full-15", "no-critic", "no-retrieval", "heuristic"]
 
 
 def _latest(kind: str) -> dict[str, dict]:
@@ -38,6 +40,22 @@ def _latest(kind: str) -> dict[str, dict]:
             data["_file"] = path.relative_to(ROOT).as_posix()
             out[label] = (stamp, data)
     return {label: d for label, (_, d) in out.items()}
+
+
+def macro_f1(block: dict) -> float | None:
+    """Macro-F1 over the classes present in gold, from the per-class table.
+
+    Computed here rather than read from the file so that every row uses the
+    same definition (eval/metrics.py), including files written before it.
+    """
+    per = block.get("per_class") or {}
+    f1s = [v["f1"] for v in per.values() if v.get("support")]
+    return sum(f1s) / len(f1s) if f1s else block.get("macro_f1")
+
+
+def n_emails(d: dict) -> str:
+    ds = d.get("dataset", {})
+    return f"{ds.get('n_run', '?')} of {ds.get('n_total', '?')}"
 
 
 def pct(x) -> str:
@@ -77,8 +95,8 @@ def headline(evals: dict[str, dict]) -> list[str]:
     lines = [
         "### Headline results",
         "",
-        "| Run | Category acc / macro-F1 | Intent acc | Routing acc | Escalation P / R | Grounded (judge) | First-touch resolution | p50 latency | LLM calls / email |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| Run | Emails | Category acc / macro-F1 | Intent acc | Routing acc | Escalation P / R | Grounded (judge) | First-touch resolution | p50 latency | LLM calls / email |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     rows = [label for label in HEADLINE if label in evals]
     for label in rows:
@@ -88,7 +106,7 @@ def headline(evals: dict[str, dict]) -> list[str]:
         f = m.get("first_touch_resolution", {})
         esc = m["escalation"]
         lines.append(
-            f"| `{label}` | {pct(m['category']['accuracy'])} / {num(m['category']['macro_f1'])} "
+            f"| `{label}` | {n_emails(d)} | {pct(m['category']['accuracy'])} / {num(macro_f1(m['category']))} "
             f"| {pct(m['intent']['accuracy'])} | {pct(m['routing']['accuracy'])} "
             f"| {_esc(esc)} "
             f"| {pct(j.get('grounded_rate'))} | {pct(f.get('rate'))} "
@@ -125,21 +143,25 @@ def ablations(evals: dict[str, dict]) -> list[str]:
     lines = [
         "### Ablation: what each agent adds",
         "",
-        "Same emails, same seed; one component removed per row.",
+        "Same emails, same seed; one component removed per row. Upstream calls these",
+        "variants share with `full-15` (classification, and the first draft for",
+        "`no-critic`) come from the response cache, so each row differs only in the",
+        "component removed; latency is therefore not compared here.",
         "",
-        "| Run | Grounded (judge) | Judge pass | Policy violations | Auto-sent | Sent but failed judge | First-touch resolution | Category acc | LLM calls / email | p50 latency |",
+        "| Run | Emails | Grounded (judge) | Judge pass | Policy violations | Auto-sent | Sent but failed judge | First-touch resolution | Category acc | LLM calls / email |",
         "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for label in rows:
-        m = evals[label]["metrics"]
+        d = evals[label]
+        m = d["metrics"]
         j = m.get("judge", {})
         f = m.get("first_touch_resolution", {})
         lines.append(
-            f"| `{label}` | {pct(j.get('grounded_rate'))} | {pct(j.get('pass_rate'))} "
+            f"| `{label}` | {n_emails(d)} | {pct(j.get('grounded_rate'))} | {pct(j.get('pass_rate'))} "
             f"| {pct(j.get('policy_violation_rate'))} | {pct(j.get('auto_send_rate'))} "
             f"| {pct(j.get('sent_but_failed_rate'))} | {pct(f.get('rate'))} "
             f"| {pct(m['category']['accuracy'])} "
-            f"| {num(m['llm_calls_per_email']['mean'], 1)} | {secs(m['latency_ms']['p50'])} |"
+            f"| {num(m['llm_calls_per_email']['mean'], 1)} |"
         )
     lines += ["", *_provenance(evals, rows)]
     return lines
