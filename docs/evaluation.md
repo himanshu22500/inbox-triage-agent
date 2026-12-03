@@ -125,29 +125,54 @@ Same emails, same seed, one component removed:
 
 | Label | Change | Question it answers |
 |---|---|---|
-| `full` | nothing | baseline |
+| `full-15` | nothing (the full graph on the same 15 emails) | baseline |
 | `no-critic` | `--no-critic`: drafts go out unreviewed | How many bad drafts does the critic stop, and at what cost in calls and latency? |
 | `no-retrieval` | `--no-retrieval`: the drafter sees no knowledge base | How much of groundedness comes from retrieval? |
-| `heuristic` | `--provider heuristic`: keyword classifier, template drafts, no LLM | What does a zero-LLM baseline score, and how fast is the non-LLM part of the system? |
+| `heuristic` | `--provider heuristic --judge-provider claude-code`: keyword classifier, template drafts, no LLM in the pipeline (the judge is still an LLM) | What does a zero-LLM baseline score, and how fast is the non-LLM part of the system? |
 
 ## Reproducing
 
+The published LLM runs are deliberately small (30 emails for the full graph,
+15 for the ablations, 300 for the public classifier) to bound model usage; the
+README states the scale of every row. Every command is parameterised: raise
+`--limit` (or omit it for the whole set) and `--concurrency` to scale up.
+
 ```bash
-uv run inbox-triage eval run --label full --concurrency 8
-uv run inbox-triage eval run --label no-critic --no-critic --concurrency 8
-uv run inbox-triage eval run --label no-retrieval --no-retrieval --concurrency 8
-uv run inbox-triage eval run --label heuristic --provider heuristic --concurrency 8
+uv run inbox-triage eval run --label full --limit 30 --concurrency 3
+uv run inbox-triage eval run --label full-15 --limit 15 --concurrency 3
+uv run inbox-triage eval run --label no-critic --limit 15 --no-critic --concurrency 3
+uv run inbox-triage eval run --label no-retrieval --limit 15 --no-retrieval --concurrency 3
+uv run inbox-triage eval run --label heuristic --limit 15 --provider heuristic \
+    --judge-provider claude-code --concurrency 3
 uv run inbox-triage eval run --label public-classify --mode classify \
     --dataset data/public/bitext_sample.jsonl --concurrency 8
 uv run inbox-triage eval retrieval
-uv run inbox-triage eval throughput --provider heuristic --concurrency 1,4,16,64 --repeats 3
-uv run python benchmarks/profile_pipeline.py --label after
+uv run inbox-triage eval throughput --label heuristic --provider heuristic \
+    --concurrency 1,4,16,64 --repeats 3
+uv run python benchmarks/profile_pipeline.py --label after --repeats 5 --concurrency 8
 uv run python scripts/render_readme.py
 ```
 
+### Seeds, subsets and the response cache
+
+- A sample is a prefix of one seeded shuffle of the dataset, so with the same
+  seed a smaller `--limit` is a subset of a larger one: the 15 ablation emails
+  are 15 of the 30 in the full run, and `full-15` is the full graph on exactly
+  those 15.
+- `eval run` caches every LLM reply in `.cache/llm/` (keyed by provider, model,
+  effort, task, prompts and schema). A re-run costs no model calls, and a
+  variant only pays for the calls that differ: `no-critic` reuses the
+  classification and first draft of `full-15`, `no-retrieval` reuses the
+  classification. This removes sampling noise from the shared stages, so each
+  ablation row differs only in the component removed. A cache hit replays the
+  original call's latency and tokens and is counted in the report
+  (`llm_cache`, `metrics.llm_cache_hits`); latency is only compared on runs
+  without hits. `--no-cache` forces fresh calls.
+
 Options shared by `eval run`: `--dataset`, `--limit`, `--seed`,
 `--concurrency`, `--provider`, `--model`, `--effort`, `--effort-overrides`,
-`--max-revisions`, `--judge-model`, `--no-judge`. Each run writes
+`--max-revisions`, `--judge-model`, `--judge-provider`, `--no-judge`,
+`--cache-dir`, `--no-cache`. Each run writes
 `benchmarks/results/eval-<label>-<timestamp>.json` (config, effective settings,
 hardware, versions, git commit, metrics) and a matching `.emails.jsonl` with
 per-email predictions, citations, critic verdicts and judge verdicts. Neither
