@@ -51,8 +51,10 @@ and [`runner.py`](../src/inbox_triage/eval/runner.py).
 ### Classification and routing
 
 - **Accuracy**: share of emails whose prediction equals the gold label.
-- **Macro-F1**: the unweighted mean of per-class F1. The class set is the union
-  of gold and predicted classes, so a class that is never predicted counts as 0.
+- **Macro-F1**: the unweighted mean of per-class F1 over the classes that occur
+  in the gold labels. A gold class the system never gets right counts as 0; a
+  predicted class that never occurs in gold (the public set covers only four
+  categories) costs recall on the true class but adds no extra zero term.
 - **Errors count as wrong.** An email whose pipeline failed is scored as the
   prediction `"error"`, never dropped. The report lists failed ids.
 - **Routing accuracy**: predicted queue vs gold queue. Routing is a
