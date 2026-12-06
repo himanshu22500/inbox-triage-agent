@@ -129,7 +129,8 @@ text.
 
 Every agent decision (classification, route, retrieval, draft, critic verdict,
 escalation) and every human review is appended to `audit_log` with the email
-id, the actor (`agent:<name>` or `human:<key id>`), the action and a small JSON
+id, the actor (the agent, e.g. `classifier`, `router`, `critic`, or the reviewer,
+`human:<key id>`), the action and a small JSON
 detail of labels and ids. Entries never contain email text or draft bodies.
 
 ```bash

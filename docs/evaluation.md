@@ -176,7 +176,8 @@ Options shared by `eval run`: `--dataset`, `--limit`, `--seed`,
 `benchmarks/results/eval-<label>-<timestamp>.json` (config, effective settings,
 hardware, versions, git commit, metrics) and a matching `.emails.jsonl` with
 per-email predictions, citations, critic verdicts and judge verdicts. Neither
-file contains email text.
+file contains email bodies or addresses; a judge verdict's
+`unsupported_claims` may quote a short phrase from the generated draft.
 
 LLM runs are not bit-for-bit reproducible: the model samples. The seed fixes
 which emails run and in what order; repeated runs differ by a few points, which
