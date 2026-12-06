@@ -1,0 +1,349 @@
+{
+  "kind": "profile",
+  "label": "before",
+  "config": {
+    "dataset": "data/eval/emails.jsonl",
+    "limit": null,
+    "seed": 13,
+    "concurrency": 8,
+    "repeats": 5,
+    "label": "before",
+    "out_dir": "benchmarks/results"
+  },
+  "meta": {
+    "timestamp": "2026-12-06T18:19:57+00:00",
+    "command": "uv run python benchmarks/profile_pipeline.py --label before --repeats 5 --concurrency 8",
+    "hardware": {
+      "machine": "arm64",
+      "cpu": "Apple M5",
+      "cpu_count": 10,
+      "ram_gb": 16.0,
+      "os": "Darwin 27.2.0"
+    },
+    "versions": {
+      "python": "3.12.12",
+      "inbox_triage_agent": "0.1.0",
+      "langgraph": "1.2.25",
+      "pydantic": "2.14.4",
+      "numpy": "2.5.5",
+      "claude_cli": "2.1.337 (Claude Code)"
+    },
+    "git_commit": "6d7ce3d",
+    "git_dirty": false
+  },
+  "n": 120,
+  "pipeline_build_s": 0.8199467920057941,
+  "wall_s": [
+    14.970509541992215,
+    5.566638165997574,
+    1.5552590410079574,
+    2.0333762079972075,
+    1.285964916998637
+  ],
+  "emails_per_s_best": 93.31514290457676,
+  "ms_per_email_best": 10.716374308321974,
+  "top_cumulative": [
+    {
+      "function": "base_events.py:1922:_run_once",
+      "calls": 1096,
+      "own_s": 0.0424,
+      "cumulative_s": 10.2487
+    },
+    {
+      "function": "threading.py:1117:join",
+      "calls": 15,
+      "own_s": 0.0,
+      "cumulative_s": 10.0774
+    },
+    {
+      "function": "~:0:<method 'acquire' of '_thread.lock' objects>",
+      "calls": 1268,
+      "own_s": 0.0008,
+      "cumulative_s": 10.0769
+    },
+    {
+      "function": "threading.py:1155:_wait_for_tstate_lock",
+      "calls": 15,
+      "own_s": 0.0,
+      "cumulative_s": 10.0767
+    },
+    {
+      "function": "base_events.py:655:run_until_complete",
+      "calls": 3,
+      "own_s": 0.0,
+      "cumulative_s": 10.0417
+    },
+    {
+      "function": "base_events.py:631:run_forever",
+      "calls": 3,
+      "own_s": 0.0011,
+      "cumulative_s": 9.9978
+    },
+    {
+      "function": "selectors.py:558:select",
+      "calls": 1096,
+      "own_s": 0.0083,
+      "cumulative_s": 5.6143
+    },
+    {
+      "function": "~:0:<method 'control' of 'select.kqueue' objects>",
+      "calls": 1098,
+      "own_s": 0.4282,
+      "cumulative_s": 5.4729
+    },
+    {
+      "function": "runners.py:160:run",
+      "calls": 1,
+      "own_s": 0.0,
+      "cumulative_s": 5.0892
+    },
+    {
+      "function": "runners.py:61:__exit__",
+      "calls": 1,
+      "own_s": 0.0,
+      "cumulative_s": 5.089
+    },
+    {
+      "function": "runners.py:64:close",
+      "calls": 1,
+      "own_s": 0.0,
+      "cumulative_s": 5.0889
+    },
+    {
+      "function": "threading.py:1018:_bootstrap",
+      "calls": 15,
+      "own_s": 0.0,
+      "cumulative_s": 5.0447
+    },
+    {
+      "function": "threading.py:1058:_bootstrap_inner",
+      "calls": 15,
+      "own_s": 0.0001,
+      "cumulative_s": 5.0446
+    },
+    {
+      "function": "threading.py:1001:run",
+      "calls": 15,
+      "own_s": 0.0001,
+      "cumulative_s": 5.0443
+    },
+    {
+      "function": "base_events.py:614:_do_shutdown",
+      "calls": 1,
+      "own_s": 0.0,
+      "cumulative_s": 5.0443
+    },
+    {
+      "function": "thread.py:220:shutdown",
+      "calls": 2,
+      "own_s": 0.0,
+      "cumulative_s": 5.0443
+    },
+    {
+      "function": "thread.py:70:_worker",
+      "calls": 14,
+      "own_s": 0.0001,
+      "cumulative_s": 5.0336
+    },
+    {
+      "function": "~:0:<method 'get' of '_queue.SimpleQueue' objects>",
+      "calls": 399,
+      "own_s": 0.1287,
+      "cumulative_s": 5.0335
+    },
+    {
+      "function": "runners.py:86:run",
+      "calls": 1,
+      "own_s": 0.0,
+      "cumulative_s": 4.9525
+    },
+    {
+      "function": "events.py:86:_run",
+      "calls": 10872,
+      "own_s": 0.0149,
+      "cumulative_s": 4.6356
+    },
+    {
+      "function": "~:0:<method 'run' of '_contextvars.Context' objects>",
+      "calls": 13464,
+      "own_s": 0.0355,
+      "cumulative_s": 4.6132
+    },
+    {
+      "function": "_runnable.py:484:ainvoke",
+      "calls": 5064,
+      "own_s": 0.0501,
+      "cumulative_s": 2.968
+    },
+    {
+      "function": "graph.py:237:run",
+      "calls": 708,
+      "own_s": 0.0072,
+      "cumulative_s": 2.5902
+    },
+    {
+      "function": "profile_pipeline.py:48:one",
+      "calls": 3064,
+      "own_s": 0.0123,
+      "cumulative_s": 1.7618
+    },
+    {
+      "function": "pipeline.py:143:triage",
+      "calls": 2952,
+      "own_s": 0.0084,
+      "cumulative_s": 1.7417
+    }
+  ],
+  "top_own": [
+    {
+      "function": "~:0:<method 'control' of 'select.kqueue' objects>",
+      "calls": 1098,
+      "own_s": 0.4282,
+      "cumulative_s": 5.4729
+    },
+    {
+      "function": "json_schema.py:453:generate_inner",
+      "calls": 6804,
+      "own_s": 0.1405,
+      "cumulative_s": 0.6166
+    },
+    {
+      "function": "~:0:<method 'search' of 're.Pattern' objects>",
+      "calls": 9363,
+      "own_s": 0.1383,
+      "cumulative_s": 0.1383
+    },
+    {
+      "function": "~:0:<method 'get' of '_queue.SimpleQueue' objects>",
+      "calls": 399,
+      "own_s": 0.1287,
+      "cumulative_s": 5.0335
+    },
+    {
+      "function": "~:0:<built-in method builtins.isinstance>",
+      "calls": 397598,
+      "own_s": 0.1129,
+      "cumulative_s": 0.2223
+    },
+    {
+      "function": "pii.py:99:find_pii",
+      "calls": 232,
+      "own_s": 0.0991,
+      "cumulative_s": 0.1052
+    },
+    {
+      "function": "__init__.py:943:set_attribute",
+      "calls": 8880,
+      "own_s": 0.0857,
+      "cumulative_s": 0.1465
+    },
+    {
+      "function": "~:0:<method 'get' of 'dict' objects>",
+      "calls": 291132,
+      "own_s": 0.0851,
+      "cumulative_s": 0.0851
+    },
+    {
+      "function": "json_schema.py:201:remap_json_schema",
+      "calls": 46304,
+      "own_s": 0.0769,
+      "cumulative_s": 0.1423
+    },
+    {
+      "function": "bm25.py:92:scores",
+      "calls": 136,
+      "own_s": 0.0663,
+      "cumulative_s": 0.1318
+    },
+    {
+      "function": "json_schema.py:2476:get_cache_defs_ref_schema",
+      "calls": 2600,
+      "own_s": 0.0658,
+      "cumulative_s": 0.1296
+    },
+    {
+      "function": "~:0:<built-in method _abc._abc_instancecheck>",
+      "calls": 68340,
+      "own_s": 0.0628,
+      "cumulative_s": 0.0628
+    },
+    {
+      "function": "~:0:<method 'sub' of 're.Pattern' objects>",
+      "calls": 10382,
+      "own_s": 0.0574,
+      "cumulative_s": 0.0574
+    },
+    {
+      "function": "json_schema.py:3147:_get_all_json_refs",
+      "calls": 1300,
+      "own_s": 0.056,
+      "cumulative_s": 0.0681
+    },
+    {
+      "function": "main.py:3182:astream",
+      "calls": 4488,
+      "own_s": 0.0552,
+      "cumulative_s": 1.5874
+    },
+    {
+      "function": "_runnable.py:484:ainvoke",
+      "calls": 5064,
+      "own_s": 0.0501,
+      "cumulative_s": 2.968
+    },
+    {
+      "function": "json_schema.py:142:from_prioritized_choices",
+      "calls": 352,
+      "own_s": 0.0492,
+      "cumulative_s": 0.1961
+    },
+    {
+      "function": "_algo.py:235:apply_writes",
+      "calls": 948,
+      "own_s": 0.0469,
+      "cumulative_s": 0.1157
+    },
+    {
+      "function": "json_schema.py:198:remap_json_ref",
+      "calls": 34888,
+      "own_s": 0.0448,
+      "cumulative_s": 0.0505
+    },
+    {
+      "function": "dataclasses.py:1540:replace",
+      "calls": 4140,
+      "own_s": 0.0439,
+      "cumulative_s": 0.0786
+    },
+    {
+      "function": "base_events.py:1922:_run_once",
+      "calls": 1096,
+      "own_s": 0.0424,
+      "cumulative_s": 10.2487
+    },
+    {
+      "function": "__init__.py:1254:start_span",
+      "calls": 828,
+      "own_s": 0.0361,
+      "cumulative_s": 0.1129
+    },
+    {
+      "function": "~:0:<method 'run' of '_contextvars.Context' objects>",
+      "calls": 13464,
+      "own_s": 0.0355,
+      "cumulative_s": 4.6132
+    },
+    {
+      "function": "_algo.py:393:prepare_next_tasks",
+      "calls": 1068,
+      "own_s": 0.0334,
+      "cumulative_s": 0.2467
+    },
+    {
+      "function": "text.py:53:stem",
+      "calls": 11622,
+      "own_s": 0.0329,
+      "cumulative_s": 0.0552
+    }
+  ]
+}
