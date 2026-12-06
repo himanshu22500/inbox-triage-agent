@@ -30,6 +30,11 @@ sets, ablations, throughput benchmarks).
 
 ## Next
 
+- Larger LLM evaluation runs: the published full-graph and ablation runs cover
+  30 and 15 emails; the commands scale to all 300 with `--limit`
+- A second judge from another model family, to measure self-preference bias
+- A held-out split for retrieval tuning (dense-only currently beats the hybrid
+  fusion on this knowledge base; see `docs/decisions.md`)
 - A second, independent labelling pass and inter-annotator agreement
 - An Enron-corpus routing benchmark (public internal mail)
 - Postgres backend for multi-node deployments (the store and queue are
