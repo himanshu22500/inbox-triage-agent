@@ -1,0 +1,583 @@
+{
+  "kind": "eval",
+  "config": {
+    "dataset": "data/eval/emails.jsonl",
+    "label": "full",
+    "mode": "full",
+    "limit": 30,
+    "seed": 13,
+    "concurrency": 3,
+    "provider": null,
+    "model": null,
+    "effort": null,
+    "effort_overrides": null,
+    "use_critic": true,
+    "use_retrieval": true,
+    "max_revisions": null,
+    "judge": true,
+    "judge_model": null,
+    "judge_provider": null,
+    "judge_concurrency": 3,
+    "kb_dir": null,
+    "cache_dir": ".cache/llm"
+  },
+  "effective": {
+    "provider": "claude-code",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "effort_overrides": "",
+    "judge_model": "claude-opus-5-5",
+    "judge_provider": "claude-code",
+    "embedder": "lsa",
+    "retrieval_k": 5,
+    "max_revisions": 1,
+    "llm_max_concurrency": 4
+  },
+  "dataset": {
+    "path": "data/eval/emails.jsonl",
+    "n_total": 300,
+    "n_run": 30
+  },
+  "meta": {
+    "timestamp": "2026-12-06T18:50:56+00:00",
+    "command": "uv run inbox-triage eval run --label full --limit 30 --concurrency 3",
+    "hardware": {
+      "machine": "arm64",
+      "cpu": "Apple M5",
+      "cpu_count": 10,
+      "ram_gb": 16.0,
+      "os": "Darwin 27.2.0"
+    },
+    "versions": {
+      "python": "3.12.12",
+      "inbox_triage_agent": "0.1.0",
+      "langgraph": "1.2.25",
+      "pydantic": "2.14.4",
+      "numpy": "2.5.5",
+      "claude_cli": "2.1.337 (Claude Code)"
+    },
+    "git_commit": "8786dc6",
+    "git_dirty": false
+  },
+  "throughput": {
+    "wall_s": 314.9861801250081,
+    "emails_per_min": 5.714536425965218,
+    "concurrency": 3
+  },
+  "metrics": {
+    "n": 30,
+    "errors": 0,
+    "error_ids": [],
+    "category": {
+      "accuracy": 0.9666666666666667,
+      "macro_f1": 0.8857142857142858,
+      "per_class": {
+        "account_access": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "billing": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3
+        },
+        "complaint": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "privacy_request": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3
+        },
+        "product_question": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 4
+        },
+        "refund": {
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571428571428571,
+          "support": 3
+        },
+        "sales_partnership": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "shipping": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3
+        },
+        "spam": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "technical_support": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 6
+        }
+      },
+      "confusion": {
+        "account_access": {
+          "account_access": 1
+        },
+        "billing": {
+          "billing": 3
+        },
+        "complaint": {
+          "refund": 1
+        },
+        "privacy_request": {
+          "privacy_request": 3
+        },
+        "product_question": {
+          "product_question": 4
+        },
+        "refund": {
+          "refund": 3
+        },
+        "sales_partnership": {
+          "sales_partnership": 5
+        },
+        "shipping": {
+          "shipping": 3
+        },
+        "spam": {
+          "spam": 1
+        },
+        "technical_support": {
+          "technical_support": 6
+        }
+      }
+    },
+    "intent": {
+      "accuracy": 0.9,
+      "macro_f1": 0.8844444444444445,
+      "per_class": {
+        "app_issue": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 2
+        },
+        "bulk_order": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2
+        },
+        "change_address": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "compatibility_question": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "complaint": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "data_access_request": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "data_deletion_request": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2
+        },
+        "dispute_charge": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2
+        },
+        "partnership_inquiry": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "press_inquiry": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2
+        },
+        "pricing_question": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "product_info": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2
+        },
+        "report_damaged_item": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "report_lost_package": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "request_refund": {
+          "precision": 0.6666666666666666,
+          "recall": 1.0,
+          "f1": 0.8,
+          "support": 2
+        },
+        "reset_password": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "return_item": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "setup_help": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        },
+        "spam": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "troubleshoot_device": {
+          "precision": 0.8,
+          "recall": 1.0,
+          "f1": 0.888888888888889,
+          "support": 4
+        },
+        "update_payment_method": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        }
+      },
+      "confusion": null
+    },
+    "priority": {
+      "accuracy": 0.9333333333333333,
+      "macro_f1": 0.9352941176470588,
+      "per_class": {
+        "high": {
+          "precision": 0.6666666666666666,
+          "recall": 1.0,
+          "f1": 0.8,
+          "support": 4
+        },
+        "low": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 6
+        },
+        "normal": {
+          "precision": 1.0,
+          "recall": 0.8888888888888888,
+          "f1": 0.9411764705882353,
+          "support": 18
+        },
+        "urgent": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2
+        }
+      },
+      "confusion": null
+    },
+    "sentiment": {
+      "accuracy": 0.8666666666666667,
+      "macro_f1": 0.8486842105263157,
+      "per_class": {
+        "angry": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2
+        },
+        "negative": {
+          "precision": 1.0,
+          "recall": 0.7142857142857143,
+          "f1": 0.8333333333333333,
+          "support": 7
+        },
+        "neutral": {
+          "precision": 0.8947368421052632,
+          "recall": 0.8947368421052632,
+          "f1": 0.8947368421052632,
+          "support": 19
+        },
+        "positive": {
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666,
+          "support": 2
+        }
+      },
+      "confusion": null
+    },
+    "flags_exact_match": 1.0,
+    "routing": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "per_class": {
+        "billing": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "human_review": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        },
+        "logistics": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3
+        },
+        "privacy": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2
+        },
+        "sales": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 9
+        },
+        "spam": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "support": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        }
+      },
+      "confusion": {
+        "billing": {
+          "billing": 5
+        },
+        "human_review": {
+          "human_review": 5
+        },
+        "logistics": {
+          "logistics": 3
+        },
+        "privacy": {
+          "privacy": 2
+        },
+        "sales": {
+          "sales": 9
+        },
+        "spam": {
+          "spam": 1
+        },
+        "support": {
+          "support": 5
+        }
+      }
+    },
+    "escalation": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "positives": 5,
+      "predicted": 5
+    },
+    "spam": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "positives": 1,
+      "predicted": 1
+    },
+    "latency_ms": {
+      "n": 30,
+      "mean": 28642.600066666666,
+      "p50": 23641.898,
+      "p95": 57628.762,
+      "max": 57721.952
+    },
+    "llm_calls_per_email": {
+      "n": 30,
+      "mean": 3.6,
+      "p50": 3.0,
+      "p95": 5.0,
+      "max": 5.0
+    },
+    "llm_cache_hits": 6,
+    "input_tokens_per_email": {
+      "n": 30,
+      "mean": 16041.5,
+      "p50": 13653.0,
+      "p95": 23405.0,
+      "max": 23518.0
+    },
+    "output_tokens_per_email": {
+      "n": 30,
+      "mean": 2554.9333333333334,
+      "p50": 2090.0,
+      "p95": 4643.0,
+      "max": 4934.0
+    },
+    "stage_latency_ms": {
+      "classify": {
+        "n": 30,
+        "mean": 4564.427666666667,
+        "p50": 4344.604,
+        "p95": 7080.427,
+        "max": 7677.167
+      },
+      "critique": {
+        "n": 39,
+        "mean": 9741.538333333334,
+        "p50": 10210.297,
+        "p95": 13816.892,
+        "max": 17030.78
+      },
+      "draft": {
+        "n": 39,
+        "mean": 8769.605538461537,
+        "p50": 9510.146,
+        "p95": 12491.497,
+        "max": 13064.871
+      },
+      "escalate": {
+        "n": 7,
+        "mean": 0.12385714285714286,
+        "p50": 0.142,
+        "p95": 0.211,
+        "max": 0.211
+      },
+      "finalize": {
+        "n": 30,
+        "mean": 0.08933333333333333,
+        "p50": 0.061,
+        "p95": 0.254,
+        "max": 0.372
+      },
+      "retrieve": {
+        "n": 29,
+        "mean": 2.4842758620689653,
+        "p50": 0.929,
+        "p95": 2.515,
+        "max": 42.359
+      },
+      "route": {
+        "n": 30,
+        "mean": 0.13626666666666667,
+        "p50": 0.106,
+        "p95": 0.297,
+        "max": 0.393
+      }
+    },
+    "status_counts": {
+      "escalated": 11,
+      "queued": 18,
+      "spam": 1
+    },
+    "retrieval": {
+      "n": 29,
+      "hit_at_5": 0.9655172413793104,
+      "gold_doc_recall_at_5": 0.7988505747126438
+    },
+    "drafts": {
+      "needs_reply": 29,
+      "drafted": 29,
+      "critic_approved_rate": 0.7586206896551724,
+      "first_draft_approved_rate": 0.5517241379310345,
+      "mean_critic_rounds": 1.3448275862068966,
+      "with_citations_rate": 1.0
+    },
+    "judge": {
+      "n": 29,
+      "grounded_rate": 0.7586206896551724,
+      "mean_groundedness": 4.620689655172414,
+      "policy_violation_rate": 0.0,
+      "addresses_request_rate": 0.9655172413793104,
+      "tone_ok_rate": 0.9310344827586207,
+      "pass_rate": 0.7586206896551724,
+      "auto_send_rate": 0.6206896551724138,
+      "sent_but_failed_rate": 0.1111111111111111
+    },
+    "first_touch_resolution": {
+      "rate": 0.5517241379310345,
+      "n": 29,
+      "rate_answerable_only": 0.6153846153846154,
+      "n_answerable": 26
+    }
+  },
+  "llm_cache": {
+    "pipeline": {
+      "dir": ".cache/llm",
+      "hits": 6,
+      "misses": 102
+    },
+    "judge": {
+      "dir": ".cache/llm",
+      "hits": 2,
+      "misses": 27
+    }
+  },
+  "judge_cost": {
+    "calls": 29,
+    "input_tokens": 156812,
+    "output_tokens": 19087
+  }
+}
