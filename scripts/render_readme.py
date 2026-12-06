@@ -70,6 +70,12 @@ def secs(ms) -> str:
     return "—" if ms is None or ms != ms else f"{ms / 1000:.1f} s"
 
 
+def dur(ms) -> str:
+    if ms is None or ms != ms:
+        return "—"
+    return f"{ms:.1f} ms" if ms < 1000 else secs(ms)
+
+
 def hw(meta: dict) -> str:
     h = meta.get("hardware", {})
     return f"{h.get('cpu', '?')}, {h.get('ram_gb', '?')} GB"
@@ -123,6 +129,15 @@ def _esc(esc: dict) -> str:
     return f"{pct(esc['precision'])} / {pct(esc['recall'])}"
 
 
+def _cache(d: dict) -> str:
+    c = d.get("llm_cache") or {}
+    hits = sum((c.get(k) or {}).get("hits", 0) for k in ("pipeline", "judge"))
+    misses = sum((c.get(k) or {}).get("misses", 0) for k in ("pipeline", "judge"))
+    if not hits and not misses:
+        return ""
+    return f" · LLM calls: {misses} made, {hits} from cache"
+
+
 def _provenance(evals: dict[str, dict], labels: list[str]) -> list[str]:
     out = ["<sub>How each row was produced:</sub>", ""]
     for label in labels:
@@ -130,7 +145,7 @@ def _provenance(evals: dict[str, dict], labels: list[str]) -> list[str]:
         out.append(
             f"- `{label}`: `{d['meta'].get('command', '?')}` · dataset {_dataset(d)} · "
             f"seed {d['config'].get('seed')} · {_model(d)} · concurrency "
-            f"{d['config'].get('concurrency')} · {hw(d['meta'])} · commit "
+            f"{d['config'].get('concurrency')}{_cache(d)} · {hw(d['meta'])} · commit "
             f"`{d['meta'].get('git_commit', '?')}` · [{Path(d['_file']).name}]({d['_file']})"
         )
     return out
@@ -177,9 +192,20 @@ def stages(evals: dict[str, dict]) -> list[str]:
         "| Stage | mean | p50 | p95 | runs |",
         "|---|---|---|---|---|",
     ]
-    for name, s in d["metrics"]["stage_latency_ms"].items():
+    order = [
+        "classify",
+        "route",
+        "retrieve",
+        "draft",
+        "critique",
+        "escalate",
+        "finalize",
+    ]
+    stage_ms = d["metrics"]["stage_latency_ms"]
+    for name in sorted(stage_ms, key=lambda n: order.index(n) if n in order else 99):
+        s = stage_ms[name]
         lines.append(
-            f"| {name} | {secs(s['mean'])} | {secs(s['p50'])} | {secs(s['p95'])} | {s['n']} |"
+            f"| {name} | {dur(s['mean'])} | {dur(s['p50'])} | {dur(s['p95'])} | {s['n']} |"
         )
     t = d["throughput"]
     lines += [
@@ -187,6 +213,15 @@ def stages(evals: dict[str, dict]) -> list[str]:
         f"End to end: {num(t['emails_per_min'], 1)} emails/min at concurrency "
         f"{t['concurrency']} ({num(t['wall_s'], 0)} s wall for {d['dataset']['n_run']} emails).",
     ]
+    hits = ((d.get("llm_cache") or {}).get("pipeline") or {}).get("hits", 0)
+    if hits:
+        lines += [
+            "",
+            f"<sub>{hits} pipeline calls in this run were answered from the response "
+            "cache (written by a smaller run on a subset of the same emails), so a "
+            "few emails show near-zero latency; the figures above include them and "
+            "slightly understate fresh-call latency.</sub>",
+        ]
     return lines
 
 
@@ -226,7 +261,9 @@ def throughput(runs: dict[str, dict]) -> list[str]:
     return lines
 
 
-def retrieval(files: dict[str, dict]) -> list[str]:
+def retrieval(
+    files: dict[str, dict], evals: dict[str, dict] | None = None
+) -> list[str]:
     if not files:
         return []
     d = max(
@@ -254,6 +291,19 @@ def retrieval(files: dict[str, dict]) -> list[str]:
             + f" | {pct(metrics.get(f'recall@{ks[-1]}'))} | {num(metrics.get(mrr), 3)} |"
         )
     meta = d.get("meta", d.get("metadata", {}))
+    full = (evals or {}).get("full")
+    r = (full or {}).get("metrics", {}).get("retrieval") or {}
+    hit = next((v for k, v in r.items() if k.startswith("hit_at_")), None)
+    if hit is not None:
+        k = next(k for k in r if k.startswith("hit_at_")).removeprefix("hit_at_")
+        lines += [
+            "",
+            "These retrievers are queried with the cleaned email body alone. Inside the",
+            "pipeline the query adds the classifier's summary and label terms: on the",
+            f"`full` run, hit@{k} was {pct(hit)} over {r.get('n')} emails with gold documents.",
+            "Dense-only beating the hybrid fusion here is discussed in",
+            "[`docs/decisions.md`](docs/decisions.md).",
+        ]
     lines += [
         "",
         f"<sub>`{meta.get('command', 'uv run inbox-triage eval retrieval')}` · "
@@ -291,7 +341,7 @@ def render() -> str:
         ablations(evals),
         stages(evals),
         throughput(_latest("throughput")),
-        retrieval(_latest("retrieval")),
+        retrieval(_latest("retrieval"), evals),
         profiles(_latest("profile")),
     ]
     body = "\n\n".join("\n".join(p) for p in parts if p)

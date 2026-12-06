@@ -458,6 +458,7 @@ def _per_email(rows, results, verdicts) -> list[dict]:
                 "judge": v.model_dump(exclude={"rationale"}) if v else None,
                 "latency_ms": round(res.latency_ms, 1),
                 "llm_calls": res.llm_calls,
+                "llm_cache_hits": res.llm_cache_hits,
                 "input_tokens": res.input_tokens,
                 "output_tokens": res.output_tokens,
                 "steps": [s.model_dump() for s in res.steps],
