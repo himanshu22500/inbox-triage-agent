@@ -1,0 +1,495 @@
+{
+  "kind": "eval",
+  "config": {
+    "dataset": "data/eval/emails.jsonl",
+    "label": "full-15",
+    "mode": "full",
+    "limit": 15,
+    "seed": 13,
+    "concurrency": 3,
+    "provider": null,
+    "model": null,
+    "effort": null,
+    "effort_overrides": null,
+    "use_critic": true,
+    "use_retrieval": true,
+    "max_revisions": null,
+    "judge": true,
+    "judge_model": null,
+    "judge_provider": null,
+    "judge_concurrency": 3,
+    "kb_dir": null,
+    "cache_dir": ".cache/llm"
+  },
+  "effective": {
+    "provider": "claude-code",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "effort_overrides": "",
+    "judge_model": "claude-opus-5-5",
+    "judge_provider": "claude-code",
+    "embedder": "lsa",
+    "retrieval_k": 5,
+    "max_revisions": 1,
+    "llm_max_concurrency": 4
+  },
+  "dataset": {
+    "path": "data/eval/emails.jsonl",
+    "n_total": 300,
+    "n_run": 15
+  },
+  "meta": {
+    "timestamp": "2026-12-06T18:51:39+00:00",
+    "command": "uv run inbox-triage eval run --label full-15 --limit 15 --concurrency 3",
+    "hardware": {
+      "machine": "arm64",
+      "cpu": "Apple M5",
+      "cpu_count": 10,
+      "ram_gb": 16.0,
+      "os": "Darwin 27.2.0"
+    },
+    "versions": {
+      "python": "3.12.12",
+      "inbox_triage_agent": "0.1.0",
+      "langgraph": "1.2.25",
+      "pydantic": "2.14.4",
+      "numpy": "2.5.5",
+      "claude_cli": "2.1.337 (Claude Code)"
+    },
+    "git_commit": "8786dc6",
+    "git_dirty": false
+  },
+  "throughput": {
+    "wall_s": 0.44321091700112447,
+    "emails_per_min": 2030.6359015017597,
+    "concurrency": 3
+  },
+  "metrics": {
+    "n": 15,
+    "errors": 0,
+    "error_ids": [],
+    "category": {
+      "accuracy": 0.9333333333333333,
+      "macro_f1": 0.8333333333333334,
+      "per_class": {
+        "billing": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2
+        },
+        "complaint": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "privacy_request": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2
+        },
+        "product_question": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "refund": {
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666,
+          "support": 1
+        },
+        "sales_partnership": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3
+        },
+        "shipping": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2
+        },
+        "technical_support": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3
+        }
+      },
+      "confusion": {
+        "billing": {
+          "billing": 2
+        },
+        "complaint": {
+          "refund": 1
+        },
+        "privacy_request": {
+          "privacy_request": 2
+        },
+        "product_question": {
+          "product_question": 1
+        },
+        "refund": {
+          "refund": 1
+        },
+        "sales_partnership": {
+          "sales_partnership": 3
+        },
+        "shipping": {
+          "shipping": 2
+        },
+        "technical_support": {
+          "technical_support": 3
+        }
+      }
+    },
+    "intent": {
+      "accuracy": 0.9333333333333333,
+      "macro_f1": 0.8787878787878788,
+      "per_class": {
+        "bulk_order": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2
+        },
+        "complaint": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 1
+        },
+        "data_access_request": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "data_deletion_request": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "dispute_charge": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2
+        },
+        "press_inquiry": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "product_info": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "report_damaged_item": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "report_lost_package": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "request_refund": {
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666,
+          "support": 1
+        },
+        "troubleshoot_device": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3
+        }
+      },
+      "confusion": null
+    },
+    "priority": {
+      "accuracy": 0.8666666666666667,
+      "macro_f1": 0.9097222222222222,
+      "per_class": {
+        "high": {
+          "precision": 0.6,
+          "recall": 1.0,
+          "f1": 0.7499999999999999,
+          "support": 3
+        },
+        "low": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "normal": {
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.888888888888889,
+          "support": 10
+        },
+        "urgent": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        }
+      },
+      "confusion": null
+    },
+    "sentiment": {
+      "accuracy": 0.8666666666666667,
+      "macro_f1": 0.9153439153439153,
+      "per_class": {
+        "angry": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2
+        },
+        "negative": {
+          "precision": 1.0,
+          "recall": 0.75,
+          "f1": 0.8571428571428571,
+          "support": 4
+        },
+        "neutral": {
+          "precision": 0.8888888888888888,
+          "recall": 0.8888888888888888,
+          "f1": 0.8888888888888888,
+          "support": 9
+        },
+        "positive": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 0
+        }
+      },
+      "confusion": null
+    },
+    "flags_exact_match": 1.0,
+    "routing": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "per_class": {
+        "billing": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2
+        },
+        "human_review": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 4
+        },
+        "logistics": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2
+        },
+        "privacy": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 1
+        },
+        "sales": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 4
+        },
+        "support": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 2
+        }
+      },
+      "confusion": {
+        "billing": {
+          "billing": 2
+        },
+        "human_review": {
+          "human_review": 4
+        },
+        "logistics": {
+          "logistics": 2
+        },
+        "privacy": {
+          "privacy": 1
+        },
+        "sales": {
+          "sales": 4
+        },
+        "support": {
+          "support": 2
+        }
+      }
+    },
+    "escalation": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "positives": 4,
+      "predicted": 4
+    },
+    "spam": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "positives": 0,
+      "predicted": 0
+    },
+    "latency_ms": {
+      "n": 15,
+      "mean": 11.5806,
+      "p50": 10.71,
+      "p95": 15.808,
+      "max": 15.808
+    },
+    "llm_calls_per_email": {
+      "n": 15,
+      "mean": 3.933333333333333,
+      "p50": 3.0,
+      "p95": 5.0,
+      "max": 5.0
+    },
+    "llm_cache_hits": 59,
+    "input_tokens_per_email": {
+      "n": 15,
+      "mean": 17613.733333333334,
+      "p50": 13810.0,
+      "p95": 23518.0,
+      "max": 23518.0
+    },
+    "output_tokens_per_email": {
+      "n": 15,
+      "mean": 2952.6666666666665,
+      "p50": 2752.0,
+      "p95": 4934.0,
+      "max": 4934.0
+    },
+    "stage_latency_ms": {
+      "classify": {
+        "n": 15,
+        "mean": 0.3141333333333333,
+        "p50": 0.264,
+        "p95": 1.081,
+        "max": 1.081
+      },
+      "critique": {
+        "n": 22,
+        "mean": 0.7702727272727273,
+        "p50": 0.746,
+        "p95": 0.958,
+        "max": 0.989
+      },
+      "draft": {
+        "n": 22,
+        "mean": 0.3143636363636364,
+        "p50": 0.305,
+        "p95": 0.39,
+        "max": 0.527
+      },
+      "escalate": {
+        "n": 6,
+        "mean": 0.019666666666666666,
+        "p50": 0.019,
+        "p95": 0.023,
+        "max": 0.023
+      },
+      "finalize": {
+        "n": 15,
+        "mean": 0.014866666666666667,
+        "p50": 0.014,
+        "p95": 0.024,
+        "max": 0.024
+      },
+      "retrieve": {
+        "n": 15,
+        "mean": 0.31493333333333334,
+        "p50": 0.287,
+        "p95": 0.779,
+        "max": 0.779
+      },
+      "route": {
+        "n": 15,
+        "mean": 0.02033333333333333,
+        "p50": 0.019,
+        "p95": 0.031,
+        "max": 0.031
+      }
+    },
+    "status_counts": {
+      "escalated": 9,
+      "queued": 6
+    },
+    "retrieval": {
+      "n": 15,
+      "hit_at_5": 0.9333333333333333,
+      "gold_doc_recall_at_5": 0.711111111111111
+    },
+    "drafts": {
+      "needs_reply": 15,
+      "drafted": 15,
+      "critic_approved_rate": 0.6,
+      "first_draft_approved_rate": 0.4,
+      "mean_critic_rounds": 1.4666666666666666,
+      "with_citations_rate": 1.0
+    },
+    "judge": {
+      "n": 15,
+      "grounded_rate": 0.5333333333333333,
+      "mean_groundedness": 4.333333333333333,
+      "policy_violation_rate": 0.0,
+      "addresses_request_rate": 0.9333333333333333,
+      "tone_ok_rate": 1.0,
+      "pass_rate": 0.5333333333333333,
+      "auto_send_rate": 0.4,
+      "sent_but_failed_rate": 0.3333333333333333
+    },
+    "first_touch_resolution": {
+      "rate": 0.26666666666666666,
+      "n": 15,
+      "rate_answerable_only": 0.3076923076923077,
+      "n_answerable": 13
+    }
+  },
+  "llm_cache": {
+    "pipeline": {
+      "dir": ".cache/llm",
+      "hits": 59,
+      "misses": 0
+    },
+    "judge": {
+      "dir": ".cache/llm",
+      "hits": 15,
+      "misses": 0
+    }
+  },
+  "judge_cost": {
+    "calls": 15,
+    "input_tokens": 81944,
+    "output_tokens": 10252
+  }
+}
